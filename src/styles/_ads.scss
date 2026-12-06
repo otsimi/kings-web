@@ -1,0 +1,94 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.ad-container {
+  width: 100%;
+  min-width: 0;
+
+  background: v.$white;
+  border: 1px solid v.$tip-card-border;
+  border-radius: v.$radius-md;
+
+  padding: v.$space-2;
+  margin-block: v.$space-4;
+}
+
+.ad-label {
+  display: block;
+  margin-bottom: v.$space-2;
+
+  color: v.$tip-secondary-text;
+  font-size: 10px;
+  font-weight: v.$font-medium;
+
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.ad-content {
+  width: 100%;
+  min-width: 0;
+}
+
+// Responsive display advertisement
+.ad-banner {
+  min-height: v.$ad-banner-min-height;
+}
+
+// In-feed advertisement
+.ad-in-feed {
+  min-height: v.$ad-in-feed-min-height;
+}
+
+// Desktop sidebar advertisement
+.ad-sidebar {
+  width: 100%;
+  max-width: v.$ad-sidebar-width;
+  min-height: v.$ad-sidebar-min-height;
+  margin-inline: auto;
+}
+
+// Development placeholder only
+.ad-placeholder {
+  @include m.flex-center;
+
+  flex-direction: column;
+  gap: v.$space-2;
+
+  min-height: inherit;
+  padding: v.$space-4;
+
+  color: v.$tip-secondary-text;
+  font-size: v.$font-xs;
+
+  background: v.$tip-neutral-background;
+  border: 1px dashed v.$tip-card-border;
+  border-radius: v.$radius-sm;
+
+  text-align: center;
+}
+
+.ad-hidden {
+  display: none !important;
+}
+
+@include m.mobile {
+  .ad-banner {
+    min-height: v.$ad-mobile-min-height;
+  }
+
+  .ad-sidebar {
+    display: none;
+  }
+
+  .ad-container {
+    margin-block: v.$space-3;
+  }
+}
+
+@include m.tablet {
+  .ad-sidebar {
+    display: none;
+  }
+}

@@ -1,0 +1,39 @@
+:host {
+    display: block;
+    min-height: 100dvh;
+  }
+  
+  .app-main {
+    scroll-margin-top: var(--header-height);
+  }
+  
+  .app-main:focus {
+    outline: none;
+  }
+  
+  .skip-link {
+    position: fixed;
+    top: -100px;
+    left: 16px;
+    z-index: 1200;
+  
+    padding: 12px 18px;
+  
+    background: var(--secondary);
+    color: var(--primary);
+  
+    border-radius: var(--radius-md);
+    font-weight: 600;
+  
+    &:focus {
+      top: 12px;
+    }
+  }
+  
+  @media (max-width: 767px) {
+  
+    .app-main {
+      scroll-margin-top: var(--mobile-header-height);
+    }
+  }
+  

@@ -1,0 +1,91 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-weight: v.$font-bold;
+  line-height: 1.3;
+  color: v.$tip-primary-text;
+}
+
+h1 {
+  font-size: v.$font-3xl;
+}
+
+h2 {
+  font-size: v.$font-2xl;
+}
+
+h3 {
+  font-size: v.$font-xl;
+}
+
+h4 {
+  font-size: v.$font-lg;
+}
+
+h5 {
+  font-size: v.$font-md;
+}
+
+h6 {
+  font-size: v.$font-base;
+}
+
+.page-title {
+  font-size: v.$font-2xl;
+  font-weight: v.$font-bold;
+  line-height: 1.3;
+}
+
+.section-title {
+  font-size: v.$font-xl;
+  font-weight: v.$font-bold;
+}
+
+.section-description {
+  margin-top: v.$space-2;
+  font-size: v.$font-base;
+  color: v.$tip-secondary-text;
+}
+
+.text-small {
+  font-size: v.$font-sm;
+}
+
+.text-caption {
+  font-size: v.$font-xs;
+  color: v.$tip-secondary-text;
+}
+
+.font-medium {
+  font-weight: v.$font-medium;
+}
+
+.font-semibold {
+  font-weight: v.$font-semibold;
+}
+
+.font-bold {
+  font-weight: v.$font-bold;
+}
+
+@include m.mobile {
+  h1 {
+    font-size: 28px;
+  }
+
+  h2,
+  .page-title {
+    font-size: 24px;
+  }
+
+  h3,
+  .section-title {
+    font-size: 19px;
+  }
+}

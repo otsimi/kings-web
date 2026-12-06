@@ -1,0 +1,119 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: v.$space-2;
+
+  min-height: 44px;
+  padding: 10px 20px;
+
+  border: 1px solid transparent;
+  border-radius: v.$radius-md;
+
+  font-size: v.$font-base;
+  font-weight: v.$font-semibold;
+  line-height: 1.4;
+
+  cursor: pointer;
+  transition:
+    background-color v.$transition-normal,
+    box-shadow v.$transition-normal,
+    border-color v.$transition-normal;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.btn-primary {
+  background: v.$primary;
+  color: v.$secondary;
+
+  &:hover:not(:disabled) {
+    background: v.$primary-variant;
+  }
+}
+
+.btn-secondary {
+  background: v.$secondary;
+  color: v.$primary;
+
+  &:hover:not(:disabled) {
+    background: #222222;
+  }
+}
+
+.btn-outline {
+  background: transparent;
+  color: v.$secondary;
+  border-color: v.$primary;
+
+  &:hover:not(:disabled) {
+    background: v.$tip-prediction-background;
+  }
+}
+
+.btn-ghost {
+  background: transparent;
+  color: v.$tip-primary-text;
+
+  &:hover:not(:disabled) {
+    background: v.$tip-neutral-background;
+  }
+}
+
+.btn-danger {
+  background: v.$tip-lost-background;
+  color: v.$tip-lost-text;
+
+  &:hover:not(:disabled) {
+    background: #FECACA;
+  }
+}
+
+.btn-success {
+  background: v.$tip-won-background;
+  color: v.$tip-won-text;
+
+  &:hover:not(:disabled) {
+    background: #BBF7D0;
+  }
+}
+
+.btn-sm {
+  min-height: 36px;
+  padding: 8px 14px;
+  font-size: v.$font-sm;
+}
+
+.btn-lg {
+  min-height: 52px;
+  padding: 14px 24px;
+  font-size: v.$font-md;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.btn-icon {
+  @include m.flex-center;
+
+  width: 44px;
+  height: 44px;
+  padding: 0;
+
+  border: 0;
+  border-radius: v.$radius-md;
+
+  background: transparent;
+  color: v.$tip-primary-text;
+
+  &:hover:not(:disabled) {
+    background: v.$tip-neutral-background;
+  }
+}

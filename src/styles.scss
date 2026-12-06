@@ -1,1 +1,82 @@
-/* You can add global styles to this file, and also import other style files */
+
+@use './styles/variables' as v;
+@use './styles/mixins';
+
+@use './styles/reset';
+@use './styles/typography';
+@use './styles/layout';
+@use './styles/buttons';
+@use './styles/cards';
+@use './styles/forms';
+@use './styles/tabs';
+@use './styles/predictions';
+@use './styles/ads';
+@use './styles/animations';
+@use './styles/utilities';
+
+// =============================================
+// GLOBAL CSS CUSTOM PROPERTIES
+// =============================================
+
+:root {
+
+  // Brand colors
+  --primary: #{v.$primary};
+  --secondary: #{v.$secondary};
+  --primary-variant: #{v.$primary-variant};
+  --text-color: #{v.$text-color};
+  --grey: #{v.$grey};
+
+  // ViewPager colors
+  --viewpager-background: #{v.$viewpager-background};
+  --viewpager-indicator-active: #{v.$viewpager-indicator-active};
+  --viewpager-indicator-inactive: #{v.$viewpager-indicator-inactive};
+
+  // Prediction card colors
+  --tip-card-background: #{v.$tip-card-background};
+  --tip-card-border: #{v.$tip-card-border};
+
+  --tip-primary-text: #{v.$tip-primary-text};
+  --tip-secondary-text: #{v.$tip-secondary-text};
+  --tip-accent: #{v.$tip-accent};
+
+  --tip-neutral-background: #{v.$tip-neutral-background};
+  --tip-screen-background: #{v.$tip-screen-background};
+
+  // Pending
+  --tip-prediction-background: #{v.$tip-prediction-background};
+  --tip-prediction-text: #{v.$tip-prediction-text};
+
+  // Won
+  --tip-won-background: #{v.$tip-won-background};
+  --tip-won-text: #{v.$tip-won-text};
+
+  // Lost
+  --tip-lost-background: #{v.$tip-lost-background};
+  --tip-lost-text: #{v.$tip-lost-text};
+
+  // Layout
+  --container-width: #{v.$container-width};
+  --header-height: #{v.$header-height};
+  --mobile-header-height: #{v.$mobile-header-height};
+  --mobile-nav-height: #{v.$mobile-nav-height};
+
+  // Border radius
+  --radius-sm: #{v.$radius-sm};
+  --radius-md: #{v.$radius-md};
+  --radius-lg: #{v.$radius-lg};
+  --radius-xl: #{v.$radius-xl};
+
+  // Shadows
+  --shadow-sm: #{v.$shadow-sm};
+  --shadow-md: #{v.$shadow-md};
+  --shadow-lg: #{v.$shadow-lg};
+
+  // Advertising
+  --ad-banner-height: #{v.$ad-banner-min-height};
+  --ad-in-feed-height: #{v.$ad-in-feed-min-height};
+  --ad-sidebar-width: #{v.$ad-sidebar-width};
+
+  // Transitions
+  --transition: #{v.$transition-normal};
+}

@@ -1,0 +1,95 @@
+@use 'variables' as v;
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+  margin-bottom: v.$space-4;
+}
+
+.form-label {
+  font-size: v.$font-sm;
+  font-weight: v.$font-semibold;
+  color: v.$tip-primary-text;
+}
+
+.form-control {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 14px;
+
+  border: 1px solid v.$tip-card-border;
+  border-radius: v.$radius-md;
+
+  background: v.$white;
+  color: v.$tip-primary-text;
+
+  transition:
+    border-color v.$transition-normal,
+    box-shadow v.$transition-normal;
+
+  &::placeholder {
+    color: v.$tip-secondary-text;
+  }
+
+  &:focus {
+    border-color: v.$tip-accent;
+    box-shadow: 0 0 0 3px rgba(255, 185, 8, 0.15);
+    outline: 2px solid transparent;
+  }
+
+  &:disabled {
+    background: v.$tip-neutral-background;
+    cursor: not-allowed;
+  }
+
+  &.invalid,
+  &[aria-invalid='true'] {
+    border-color: v.$error;
+  }
+}
+
+textarea.form-control {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.form-error {
+  color: v.$error;
+  font-size: v.$font-xs;
+}
+
+.form-hint {
+  color: v.$tip-secondary-text;
+  font-size: v.$font-xs;
+}
+
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+
+  padding-inline: v.$space-3;
+
+  background: v.$white;
+  border: 1px solid v.$tip-card-border;
+  border-radius: v.$radius-md;
+
+  &:focus-within {
+    border-color: v.$tip-accent;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+
+    border: 0;
+    background: transparent;
+    color: v.$tip-primary-text;
+
+    &:focus {
+      outline: none;
+    }
+  }
+}

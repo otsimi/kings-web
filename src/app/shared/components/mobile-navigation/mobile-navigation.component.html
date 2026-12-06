@@ -1,0 +1,39 @@
+<nav
+  class="bottom-navigation"
+  aria-label="Bottom navigation">
+
+  <div class="navigation-container">
+
+    @for (item of navigation; track item.route) {
+
+      <a
+        [routerLink]="item.route"
+        class="navigation-item"
+        [class.active]="isActive(item)"
+        [attr.aria-current]="
+          isActive(item) ? 'page' : null
+        ">
+
+        <span class="navigation-icon">
+
+          <lucide-icon
+            [img]="getIcon(item.icon)"
+            [size]="22"
+            [strokeWidth]="isActive(item) ? 2.5 : 2">
+          </lucide-icon>
+
+        </span>
+
+        <span class="navigation-label">
+
+          {{ item.label }}
+
+        </span>
+
+      </a>
+
+    }
+
+  </div>
+
+</nav>

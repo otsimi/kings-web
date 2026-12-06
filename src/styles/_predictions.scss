@@ -1,0 +1,124 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.prediction-card {
+  @include m.card;
+
+  min-width: 0;
+  padding: v.$space-4;
+}
+
+.prediction-header {
+  @include m.flex-between;
+
+  gap: v.$space-2;
+  margin-bottom: v.$space-2;
+}
+
+.prediction-league {
+  color: v.$tip-secondary-text;
+  font-size: v.$font-xs;
+  font-weight: v.$font-medium;
+  overflow-wrap: anywhere;
+}
+
+.prediction-time,
+.prediction-date {
+  color: v.$tip-secondary-text;
+  font-size: v.$font-xs;
+}
+
+.prediction-match {
+  color: v.$tip-primary-text;
+  font-size: v.$font-md;
+  font-weight: v.$font-bold;
+  line-height: 1.4;
+
+  margin-bottom: v.$space-3;
+  overflow-wrap: anywhere;
+}
+
+.prediction-divider {
+  border: 0;
+  border-top: 1px solid v.$tip-card-border;
+  margin-block: v.$space-3;
+}
+
+.prediction-details {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  gap: v.$space-2;
+}
+
+.prediction-detail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: v.$space-1;
+}
+
+.prediction-label {
+  font-size: v.$font-xs;
+  color: v.$tip-secondary-text;
+}
+
+.prediction-value {
+  @include m.flex-center;
+
+  min-height: 38px;
+  padding: 8px;
+
+  border-radius: v.$radius-sm;
+
+  font-size: v.$font-sm;
+  font-weight: v.$font-bold;
+  text-align: center;
+
+  overflow-wrap: anywhere;
+}
+
+.tip-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 6px 12px;
+  border-radius: v.$radius-sm;
+
+  font-size: v.$font-xs;
+  font-weight: v.$font-semibold;
+}
+
+// Pending
+.tip-pending {
+  background: v.$tip-prediction-background;
+  color: v.$tip-prediction-text;
+}
+
+// Won
+.tip-won {
+  background: v.$tip-won-background;
+  color: v.$tip-won-text;
+}
+
+// Lost
+.tip-lost {
+  background: v.$tip-lost-background;
+  color: v.$tip-lost-text;
+}
+
+// Result
+.tip-result {
+  background: v.$tip-neutral-background;
+  color: v.$tip-primary-text;
+}
+
+@include m.mobile {
+  .prediction-card {
+    padding: v.$space-3;
+  }
+
+  .prediction-match {
+    font-size: 15px;
+  }
+}

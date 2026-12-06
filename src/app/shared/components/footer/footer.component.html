@@ -1,0 +1,196 @@
+<footer class="site-footer">
+
+    <div class="container footer-container">
+  
+      <div class="footer-grid">
+  
+        <!-- Brand information -->
+  
+        <section class="footer-brand-section">
+  
+          <a routerLink="/" class="footer-brand">
+  
+            <span class="footer-logo">
+  
+              <lucide-icon
+                [img]="Crown"
+                [size]="26">
+              </lucide-icon>
+  
+            </span>
+  
+            <span class="footer-brand-content">
+  
+              <span class="footer-brand-name">
+                KINGS PREDICTIONS
+              </span>
+  
+              <span class="footer-tagline">
+                Daily Match Insights
+              </span>
+  
+            </span>
+  
+          </a>
+  
+          <p class="footer-description">
+  
+            Explore daily football and basketball
+            predictions, match insights, odds and
+            historical results in one place.
+  
+          </p>
+  
+        </section>
+  
+        <!-- Prediction links -->
+  
+        <section class="footer-section">
+  
+          <h3 class="footer-heading">
+            Predictions
+          </h3>
+  
+          <nav
+            class="footer-links"
+            aria-label="Prediction links">
+  
+            @for (
+              item of predictionNavigation;
+              track item.route
+            ) {
+  
+              <a [routerLink]="item.route">
+  
+                {{ item.label }}
+  
+              </a>
+  
+            }
+  
+            <a routerLink="/results">
+              Past Results
+            </a>
+  
+          </nav>
+  
+        </section>
+  
+        <!-- Legal and information -->
+  
+        <section class="footer-section">
+  
+          <h3 class="footer-heading">
+            Information
+          </h3>
+  
+          <nav
+            class="footer-links"
+            aria-label="Information links">
+  
+            @for (
+              item of informationNavigation;
+              track item.route
+            ) {
+  
+              <a [routerLink]="item.route">
+  
+                {{ item.label }}
+  
+              </a>
+  
+            }
+  
+          </nav>
+  
+        </section>
+  
+        <!-- Support -->
+  
+        <section class="footer-section">
+  
+          <h3 class="footer-heading">
+            Need Help?
+          </h3>
+  
+          <p class="footer-description">
+  
+            Have a question about predictions
+            or your VIP access?
+  
+          </p>
+  
+          <a
+            routerLink="/contact"
+            class="footer-contact-button">
+  
+            <lucide-icon
+              [img]="Mail"
+              [size]="18">
+            </lucide-icon>
+  
+            Contact Support
+  
+          </a>
+  
+        </section>
+  
+      </div>
+  
+      <!-- Responsible gambling -->
+  
+      <div class="responsible-gambling">
+  
+        <div class="age-restriction">
+          18+
+        </div>
+  
+        <div class="responsible-content">
+  
+          <h3>Gamble Responsibly</h3>
+  
+          <p>
+  
+            Kings Predictions provides informational
+            match predictions. We do not guarantee
+            winning outcomes. Gambling involves risk.
+            Only risk what you can afford to lose.
+  
+          </p>
+  
+        </div>
+  
+      </div>
+  
+      <!-- Footer bottom -->
+  
+      <div class="footer-bottom">
+  
+        <p>
+  
+          &copy; {{ currentYear }}
+          Kings Predictions. All rights reserved.
+  
+        </p>
+  
+        <button
+          type="button"
+          class="back-to-top"
+          aria-label="Back to top"
+          (click)="scrollToTop()">
+  
+          <lucide-icon
+            [img]="ArrowUp"
+            [size]="18">
+          </lucide-icon>
+  
+          <span>Back to top</span>
+  
+        </button>
+  
+      </div>
+  
+    </div>
+  
+  </footer>
+  

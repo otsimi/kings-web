@@ -1,0 +1,301 @@
+<header class="site-header">
+
+    <div class="container header-container">
+  
+      <!-- Application branding -->
+  
+      <a
+        routerLink="/"
+        class="brand"
+        aria-label="Kings Predictions home"
+        (click)="closeMenus()">
+  
+        <div class="brand-logo">
+  
+          <lucide-icon
+            [img]="Crown"
+            [size]="28">
+          </lucide-icon>
+  
+        </div>
+  
+        <div class="brand-content">
+  
+          <span class="brand-name">
+            KINGS PREDICTIONS
+          </span>
+  
+          <span class="brand-tagline">
+            Daily Match Insights
+          </span>
+  
+        </div>
+  
+      </a>
+  
+      <!-- Desktop navigation -->
+  
+      <nav
+        class="desktop-navigation"
+        aria-label="Main navigation">
+  
+        <a
+          routerLink="/"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page"
+          class="nav-link">
+  
+          Home
+  
+        </a>
+  
+        <!-- Prediction categories dropdown -->
+  
+        <div class="nav-dropdown">
+  
+          <button
+            type="button"
+            class="nav-link dropdown-trigger"
+            [class.active]="isPredictionsActive()"
+            [attr.aria-expanded]="predictionsDropdownOpen()"
+            aria-controls="prediction-dropdown"
+            (click)="togglePredictionsDropdown()">
+  
+            Predictions
+  
+            <lucide-icon
+              [img]="ChevronDown"
+              [size]="16"
+              [class.rotated]="predictionsDropdownOpen()">
+            </lucide-icon>
+  
+          </button>
+  
+          @if (predictionsDropdownOpen()) {
+  
+            <div
+              id="prediction-dropdown"
+              class="dropdown-panel fade-in">
+  
+              <span class="dropdown-heading">
+                Prediction Categories
+              </span>
+  
+              @for (
+                item of predictionNavigation;
+                track item.route
+              ) {
+  
+                <a
+                  [routerLink]="item.route"
+                  routerLinkActive="dropdown-active"
+                  ariaCurrentWhenActive="page"
+                  class="dropdown-item"
+                  (click)="closeMenus()">
+  
+                  <span class="dropdown-icon">
+  
+                    <lucide-icon
+                      [img]="getIcon(item.icon)"
+                      [size]="19">
+                    </lucide-icon>
+  
+                  </span>
+  
+                  <span>{{ item.label }}</span>
+  
+                  <lucide-icon
+                    class="dropdown-arrow"
+                    [img]="ChevronRight"
+                    [size]="16">
+                  </lucide-icon>
+  
+                </a>
+  
+              }
+  
+            </div>
+  
+          }
+  
+        </div>
+  
+        <a
+          routerLink="/results"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          class="nav-link">
+  
+          Results
+  
+        </a>
+  
+        <a
+          routerLink="/contact"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          class="nav-link">
+  
+          Support
+  
+        </a>
+  
+        <a
+          routerLink="/vip"
+          class="header-vip-button">
+  
+          <lucide-icon
+            [img]="Crown"
+            [size]="19">
+          </lucide-icon>
+  
+          VIP Tips
+  
+        </a>
+  
+      </nav>
+  
+      <!-- Mobile menu toggle -->
+  
+      <button
+        type="button"
+        class="mobile-menu-toggle"
+        [attr.aria-expanded]="mobileMenuOpen()"
+        [attr.aria-label]="
+          mobileMenuOpen() ? 'Close menu' : 'Open menu'
+        "
+        aria-controls="mobile-menu"
+        (click)="toggleMobileMenu()">
+  
+        <lucide-icon
+          [img]="mobileMenuOpen() ? X : Menu"
+          [size]="26">
+        </lucide-icon>
+  
+      </button>
+  
+    </div>
+  
+    <!-- Mobile dropdown navigation -->
+  
+    @if (mobileMenuOpen()) {
+  
+      <nav
+        id="mobile-menu"
+        class="mobile-menu fade-in"
+        aria-label="Mobile menu">
+  
+        <div class="container mobile-menu-content">
+  
+          <a
+            routerLink="/"
+            routerLinkActive="mobile-link-active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            class="mobile-menu-link"
+            (click)="closeMenus()">
+  
+            <lucide-icon
+              [img]="House"
+              [size]="21">
+            </lucide-icon>
+  
+            <span>Home</span>
+  
+            <lucide-icon
+              [img]="ChevronRight"
+              [size]="17">
+            </lucide-icon>
+  
+          </a>
+  
+          <div class="mobile-menu-heading">
+            Prediction Categories
+          </div>
+  
+          @for (
+            item of predictionNavigation;
+            track item.route
+          ) {
+  
+            <a
+              [routerLink]="item.route"
+              routerLinkActive="mobile-link-active"
+              class="mobile-menu-link"
+              (click)="closeMenus()">
+  
+              <lucide-icon
+                [img]="getIcon(item.icon)"
+                [size]="21">
+              </lucide-icon>
+  
+              <span>{{ item.label }}</span>
+  
+              <lucide-icon
+                [img]="ChevronRight"
+                [size]="17">
+              </lucide-icon>
+  
+            </a>
+  
+          }
+  
+          <a
+            routerLink="/results"
+            routerLinkActive="mobile-link-active"
+            class="mobile-menu-link"
+            (click)="closeMenus()">
+  
+            <lucide-icon
+              [img]="History"
+              [size]="21">
+            </lucide-icon>
+  
+            <span>Past Results</span>
+  
+            <lucide-icon
+              [img]="ChevronRight"
+              [size]="17">
+            </lucide-icon>
+  
+          </a>
+  
+          <div class="mobile-menu-heading">
+            Information
+          </div>
+  
+          @for (
+            item of informationNavigation;
+            track item.route
+          ) {
+  
+            <a
+              [routerLink]="item.route"
+              routerLinkActive="mobile-link-active"
+              class="mobile-menu-link"
+              (click)="closeMenus()">
+  
+              <lucide-icon
+                [img]="getIcon(item.icon)"
+                [size]="21">
+              </lucide-icon>
+  
+              <span>{{ item.label }}</span>
+  
+              <lucide-icon
+                [img]="ChevronRight"
+                [size]="17">
+              </lucide-icon>
+  
+            </a>
+  
+          }
+  
+        </div>
+  
+      </nav>
+  
+    }
+  
+  </header>
+  

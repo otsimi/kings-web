@@ -1,0 +1,83 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.card {
+  @include m.card;
+  padding: v.$space-4;
+}
+
+.card-hover {
+  transition:
+    box-shadow v.$transition-normal,
+    transform v.$transition-normal,
+    border-color v.$transition-normal;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: v.$shadow-md;
+    border-color: v.$primary;
+  }
+}
+
+.card-header {
+  @include m.flex-between;
+  flex-wrap: wrap;
+  gap: v.$space-2;
+  margin-bottom: v.$space-3;
+}
+
+.card-title {
+  font-size: v.$font-md;
+  font-weight: v.$font-bold;
+  color: v.$tip-primary-text;
+}
+
+.card-description {
+  font-size: v.$font-sm;
+  color: v.$tip-secondary-text;
+}
+
+.card-divider {
+  border: 0;
+  border-top: 1px solid v.$tip-card-border;
+  margin-block: v.$space-3;
+}
+
+.card-footer {
+  margin-top: v.$space-4;
+  padding-top: v.$space-3;
+  border-top: 1px solid v.$tip-card-border;
+}
+
+// VIP card foundation
+.vip-card {
+  @include m.card;
+
+  border-color: v.$primary;
+  padding: v.$space-6;
+}
+
+.vip-card-highlight {
+  background: v.$secondary;
+  color: v.$primary;
+  border-radius: v.$radius-lg;
+  padding: v.$space-6;
+}
+
+// Category icon container
+.category-icon {
+  @include m.flex-center;
+
+  width: 48px;
+  height: 48px;
+
+  background: v.$tip-prediction-background;
+  color: v.$tip-prediction-text;
+
+  border-radius: v.$radius-md;
+}
+
+.category-icon-vip {
+  background: v.$secondary;
+  color: v.$primary;
+}
