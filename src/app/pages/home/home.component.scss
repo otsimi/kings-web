@@ -1,0 +1,804 @@
+
+// =============================================
+// KINGS PREDICTIONS - HOME DASHBOARD
+// =============================================
+
+:host {
+    display: block;
+    width: 100%;
+  }
+  
+  // =============================================
+  // COLOR PALETTE
+  // =============================================
+  
+  $primary: #FFB908;
+  $secondary: #000000;
+  $primary-variant: #FF8C00;
+  
+  $accent: #EA8800;
+  $primary-text: #0F172A;
+  $secondary-text: #64748B;
+  
+  $background: #F1F5F9;
+  $card-background: #FFFFFF;
+  $card-border: #E2E8F0;
+  
+  $prediction-background: #FFF7ED;
+  $prediction-text: #C2410C;
+  
+  // =============================================
+  // HOME PAGE
+  // =============================================
+  
+  .home-page {
+    padding-top: 24px;
+    padding-bottom: 32px;
+  }
+  
+  .section {
+    margin-bottom: 32px;
+  }
+  
+  // =============================================
+  // HERO SECTION
+  // =============================================
+  
+  .hero-section {
+    position: relative;
+  
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: center;
+  
+    min-height: 340px;
+    padding: 48px;
+    margin-bottom: 28px;
+  
+    background: linear-gradient(
+      120deg,
+      #000000 0%,
+      #101010 65%,
+      #211800 100%
+    );
+  
+    border: 1px solid #292929;
+    border-radius: 20px;
+  
+    color: #FFFFFF;
+    overflow: hidden;
+  }
+  
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    min-width: 0;
+  }
+  
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  
+    padding: 8px 12px;
+    margin-bottom: 20px;
+  
+    background: rgba(255, 185, 8, 0.08);
+    border: 1px solid rgba(255, 185, 8, 0.2);
+    border-radius: 6px;
+  
+    color: $primary;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+  }
+  
+  .hero-title {
+    margin: 0 0 18px;
+  
+    color: #FFFFFF;
+    font-size: clamp(34px, 4vw, 54px);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -1.5px;
+  
+    span {
+      display: block;
+      color: $primary;
+    }
+  }
+  
+  .hero-description {
+    max-width: 520px;
+    margin-bottom: 26px;
+  
+    color: #CBD5E1;
+    font-size: 15px;
+    line-height: 1.8;
+  }
+  
+  .hero-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  
+    margin-bottom: 24px;
+  
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+  
+      min-height: 46px;
+      padding: 12px 20px;
+  
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+  
+    .btn-primary {
+      background: $primary;
+      color: $secondary;
+      border: 1px solid $primary;
+  
+      &:hover {
+        background: $primary-variant;
+        border-color: $primary-variant;
+      }
+    }
+  }
+  
+  .hero-secondary-button {
+    background: transparent;
+    border: 1px solid $primary;
+    color: $primary;
+  
+    &:hover {
+      background: rgba(255, 185, 8, 0.1);
+      color: $primary;
+    }
+  }
+  
+  .hero-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  
+    color: #94A3B8;
+    font-size: 13px;
+  
+    lucide-icon {
+      color: $primary;
+    }
+  }
+  
+  // =============================================
+  // HERO CROWN ILLUSTRATION
+  // =============================================
+  
+  .hero-visual {
+    position: relative;
+  
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  
+    min-height: 300px;
+  }
+  
+  .hero-ring {
+    position: absolute;
+  
+    border: 1px solid rgba(255, 185, 8, 0.15);
+    border-radius: 50%;
+  
+    background: rgba(255, 185, 8, 0.025);
+    pointer-events: none;
+  }
+  
+  .ring-outer {
+    width: 300px;
+    height: 300px;
+  }
+  
+  .ring-middle {
+    width: 240px;
+    height: 240px;
+  
+    border-color: rgba(255, 185, 8, 0.2);
+  }
+  
+  .ring-inner {
+    width: 180px;
+    height: 180px;
+  
+    border-color: rgba(255, 185, 8, 0.35);
+    background: rgba(255, 185, 8, 0.05);
+  }
+  
+  .hero-crown {
+    position: relative;
+    z-index: 1;
+  
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  
+    color: $primary;
+  
+    filter: drop-shadow(
+      0 0 24px rgba(255, 185, 8, 0.25)
+    );
+  }
+  
+  // =============================================
+  // SECTION HEADINGS
+  // =============================================
+  
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  
+  .section-title {
+    margin: 0 0 6px;
+  
+    color: $primary-text;
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  
+  .section-description {
+    margin: 0;
+  
+    color: $secondary-text;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  
+  .section-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  
+    flex-shrink: 0;
+  
+    color: $prediction-text;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+  
+    transition: color 0.2s ease;
+  
+    &:hover {
+      color: $primary-variant;
+    }
+  }
+  
+  // =============================================
+  // PREDICTION CATEGORY GRID
+  // =============================================
+  
+  .category-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  
+    gap: 16px;
+  }
+  
+  .category-grid > app-category-card {
+    display: block;
+    min-width: 0;
+    height: 100%;
+  }
+  
+  // =============================================
+  // DEVELOPMENT NOTICE
+  // =============================================
+  
+  .demo-notice {
+    padding: 14px 18px;
+    margin-bottom: 24px;
+  
+    background: $prediction-background;
+    border: 1px solid #FED7AA;
+    border-left: 4px solid $accent;
+    border-radius: 10px;
+  
+    color: $prediction-text;
+    font-size: 13px;
+    line-height: 1.7;
+  
+    strong {
+      font-weight: 700;
+    }
+  }
+  
+  // =============================================
+  // DASHBOARD CONTENT LAYOUT
+  // =============================================
+  
+  .content-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: start;
+  
+    gap: 24px;
+    margin-bottom: 24px;
+  }
+  
+  .main-content {
+    min-width: 0;
+    width: 100%;
+  }
+  
+  // =============================================
+  // PREDICTION LIST
+  // =============================================
+  
+  .prediction-list {
+    display: flex;
+    flex-direction: column;
+  
+    gap: 16px;
+    width: 100%;
+  }
+  
+  .prediction-list > app-prediction-card {
+    display: block;
+    min-width: 0;
+  }
+  
+  // =============================================
+  // EMPTY STATE
+  // =============================================
+  
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  
+    min-height: 200px;
+    padding: 32px;
+    gap: 12px;
+  
+    background: $card-background;
+    border: 1px solid $card-border;
+    border-radius: 14px;
+  
+    text-align: center;
+  
+    lucide-icon {
+      color: $accent;
+    }
+  
+    h3 {
+      margin: 0;
+      color: $primary-text;
+      font-size: 17px;
+      font-weight: 600;
+    }
+  
+    p {
+      margin: 0;
+      color: $secondary-text;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+  }
+  
+  // =============================================
+  // DESKTOP SIDEBAR
+  // =============================================
+  
+  .sidebar-content {
+    display: flex;
+    flex-direction: column;
+  
+    gap: 24px;
+    min-width: 0;
+    width: 100%;
+  }
+  
+  .sidebar-content > app-vip-card,
+  .sidebar-content > app-sidebar-ad {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  
+  // =============================================
+  // QUICK LINKS
+  // =============================================
+  
+  .sidebar-information {
+    padding: 20px;
+  
+    background: $card-background;
+    border: 1px solid $card-border;
+    border-radius: 14px;
+  
+    .card-title {
+      margin: 0 0 14px;
+  
+      color: $primary-text;
+      font-size: 17px;
+      font-weight: 700;
+    }
+  }
+  
+  .quick-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  
+    gap: 10px;
+    padding: 13px 0;
+  
+    border-bottom: 1px solid $card-border;
+  
+    color: $primary-text;
+    font-size: 14px;
+    text-decoration: none;
+  
+    transition: color 0.2s ease;
+  
+    lucide-icon {
+      flex-shrink: 0;
+      color: $accent;
+    }
+  
+    &:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+  
+    &:hover {
+      color: $accent;
+    }
+  }
+  
+  // =============================================
+  // MOBILE VIP CARD
+  // =============================================
+  
+  .mobile-vip {
+    display: none;
+  }
+  
+  // =============================================
+  // ADVERTISEMENT COMPONENTS
+  // =============================================
+  
+  app-banner-ad,
+  app-in-feed-ad {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  
+  // =============================================
+  // PLATFORM FEATURES
+  // =============================================
+  
+  .platform-section {
+    margin-top: 16px;
+  }
+  
+  .platform-heading {
+    margin-bottom: 20px;
+  }
+  
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  
+    gap: 16px;
+  }
+  
+  .feature-card {
+    padding: 24px;
+  
+    background: $card-background;
+    border: 1px solid $card-border;
+    border-radius: 14px;
+  
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+  
+    &:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+  
+    .category-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+  
+      width: 52px;
+      height: 52px;
+  
+      background: $prediction-background;
+      border-radius: 12px;
+      color: $accent;
+    }
+  
+    h3 {
+      margin: 16px 0 10px;
+  
+      color: $primary-text;
+      font-size: 17px;
+      font-weight: 700;
+    }
+  
+    p {
+      margin: 0;
+  
+      color: $secondary-text;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+  }
+  
+  // =============================================
+  // RESPONSIBLE GAMBLING
+  // =============================================
+  
+  .responsible-notice {
+    display: flex;
+    align-items: flex-start;
+  
+    gap: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+  
+    background: $card-background;
+    border: 1px solid $card-border;
+    border-left: 4px solid $primary;
+    border-radius: 14px;
+  
+    h3 {
+      margin: 0 0 8px;
+  
+      color: $primary-text;
+      font-size: 17px;
+      font-weight: 700;
+    }
+  
+    p {
+      margin: 0;
+  
+      color: $secondary-text;
+      font-size: 13px;
+      line-height: 1.8;
+    }
+  }
+  
+  .responsible-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  
+    width: 48px;
+    height: 48px;
+  
+    flex-shrink: 0;
+  
+    background: $prediction-background;
+    border-radius: 12px;
+    color: $accent;
+  }
+  
+  // =============================================
+  // TABLET RESPONSIVENESS
+  // =============================================
+  
+  @media (max-width: 1023px) {
+  
+    .hero-section {
+      padding: 32px;
+      min-height: 300px;
+    }
+  
+    .hero-visual {
+      min-height: 240px;
+    }
+  
+    .ring-outer {
+      width: 240px;
+      height: 240px;
+    }
+  
+    .ring-middle {
+      width: 190px;
+      height: 190px;
+    }
+  
+    .ring-inner {
+      width: 145px;
+      height: 145px;
+    }
+  
+    .content-layout {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+  
+    .sidebar-content {
+      display: none;
+    }
+  
+    .mobile-vip {
+      display: block;
+    }
+  
+    .category-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  
+  }
+  
+  // =============================================
+  // MOBILE RESPONSIVENESS
+  // =============================================
+  
+  @media (max-width: 767px) {
+  
+    .home-page {
+      padding-top: 16px;
+      padding-bottom: 20px;
+    }
+  
+    .section {
+      margin-bottom: 24px;
+    }
+  
+    .hero-section {
+      grid-template-columns: minmax(0, 1fr);
+  
+      padding: 28px 24px;
+      min-height: auto;
+      margin-bottom: 24px;
+  
+      border-radius: 16px;
+    }
+  
+    .hero-visual {
+      display: none;
+    }
+  
+    .hero-eyebrow {
+      font-size: 10px;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+    }
+  
+    .hero-title {
+      font-size: 34px;
+      letter-spacing: -0.8px;
+    }
+  
+    .hero-description {
+      font-size: 14px;
+      line-height: 1.7;
+    }
+  
+    .hero-actions {
+      gap: 10px;
+  
+      .btn {
+        padding: 12px 16px;
+        font-size: 13px;
+      }
+    }
+  
+    .hero-meta {
+      font-size: 12px;
+    }
+  
+    .category-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+  
+    .prediction-list {
+      gap: 12px;
+    }
+  
+    .section-header {
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+  
+    .section-title {
+      font-size: 20px;
+    }
+  
+    .section-description {
+      font-size: 13px;
+    }
+  
+    .section-link {
+      font-size: 12px;
+    }
+  
+    .features-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+  
+    .feature-card {
+      padding: 20px;
+    }
+  
+    .responsible-notice {
+      padding: 18px;
+      gap: 12px;
+    }
+  
+    .responsible-icon {
+      width: 40px;
+      height: 40px;
+    }
+  
+  }
+  
+  // =============================================
+  // SMALL MOBILE DEVICES
+  // =============================================
+  
+  @media (max-width: 380px) {
+  
+    .hero-section {
+      padding: 24px 18px;
+    }
+  
+    .hero-title {
+      font-size: 30px;
+    }
+  
+    .hero-actions {
+      flex-direction: column;
+      align-items: stretch;
+  
+      .btn {
+        width: 100%;
+      }
+    }
+  
+    .section-title {
+      font-size: 18px;
+    }
+  
+  }
+  
+  // =============================================
+  // ACCESSIBILITY
+  // =============================================
+  
+  @media (prefers-reduced-motion: reduce) {
+  
+    .feature-card,
+    .quick-link,
+    .section-link {
+      transition: none;
+    }
+  
+    .feature-card:hover {
+      transform: none;
+    }
+  
+  }
+  

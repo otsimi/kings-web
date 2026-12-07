@@ -1,317 +1,531 @@
-<div class="container page-content">
+<div class="container page-content home-page">
+
+  <!-- =========================================
+       HERO SECTION
+  ========================================== -->
+
+  <section class="hero-section">
+
+    <div class="hero-content">
+
+      <div class="hero-eyebrow">
+
+        <lucide-icon
+          [img]="TrendingUp"
+          [size]="16">
+        </lucide-icon>
+
+        DAILY MATCH INSIGHTS
+
+      </div>
+
+      <h1 class="hero-title">
+        Your Game.
+        <span>Our Predictions.</span>
+      </h1>
+
+      <p class="hero-description">
+        Explore daily football and basketball
+        predictions, match insights, odds and
+        historical results in one place.
+      </p>
+
+      <div class="hero-actions">
+
+        <a
+          routerLink="/predictions/free"
+          class="btn btn-primary btn-lg">
+
+          Explore Free Tips
+
+          <lucide-icon
+            [img]="ArrowRight"
+            [size]="20">
+          </lucide-icon>
+
+        </a>
+
+        <a
+          routerLink="/results"
+          class="btn btn-lg hero-secondary-button">
+
+          View Results
+
+        </a>
+
+      </div>
+
+      <div class="hero-meta">
+
+        <lucide-icon
+          [img]="CalendarDays"
+          [size]="16">
+        </lucide-icon>
+
+        <span>{{ today }}</span>
+
+      </div>
+
+    </div>
+
+    <!-- HERO CROWN ILLUSTRATION -->
+
+    <div
+      class="hero-visual"
+      aria-hidden="true">
+
+      <div class="hero-ring ring-outer"></div>
+
+      <div class="hero-ring ring-middle"></div>
+
+      <div class="hero-ring ring-inner"></div>
+
+      <div class="hero-crown">
+
+        <lucide-icon
+          [img]="Crown"
+          [size]="120"
+          [strokeWidth]="1.4">
+        </lucide-icon>
+
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- =========================================
+       TOP BANNER ADVERTISEMENT
+  ========================================== -->
+
+  @if (showAdPlaceholders) {
 
     <section class="section">
-  
-      <h1 class="page-title">
-        Kings Predictions
-      </h1>
-  
-      <p class="section-description">
-        Global design system preview
-      </p>
-  
+
+      <app-banner-ad />
+
     </section>
-  
-    <section class="section">
-  
-      <h3 class="mb-4">Buttons</h3>
-  
-      <div class="d-flex flex-wrap gap-3">
-  
-        <button class="btn btn-primary">
-          Primary Button
-        </button>
-  
-        <button class="btn btn-secondary">
-          Secondary Button
-        </button>
-  
-        <button class="btn btn-outline">
-          Outline Button
-        </button>
-  
+
+  }
+
+
+  <!-- =========================================
+       PREDICTION CATEGORIES
+  ========================================== -->
+
+  <section class="section">
+
+    <div class="section-header">
+
+      <div>
+
+        <h2 class="section-title">
+          Prediction Categories
+        </h2>
+
+        <p class="section-description">
+          Choose your preferred prediction category.
+        </p>
+
       </div>
-  
-    </section>
-  
-    <section class="section">
-  
-      <div class="ad-container ad-banner">
-  
-        <span class="ad-label">
-          Advertisement
-        </span>
-  
-        <div class="ad-placeholder">
-          Responsive Banner Ad
+
+    </div>
+
+    <div class="category-grid">
+
+      @for (category of categories; track category.id) {
+
+        <app-category-card
+          [category]="category" />
+
+      }
+
+    </div>
+
+  </section>
+
+
+  <!-- =========================================
+       DEVELOPMENT NOTICE
+  ========================================== -->
+
+  @if (isDemoMode) {
+
+    <div class="demo-notice">
+
+      <strong>Development preview:</strong>
+
+      Sample predictions and results are displayed
+      until Firebase integration is completed.
+
+    </div>
+
+  }
+
+
+  <!-- =========================================
+       MAIN CONTENT AND DESKTOP SIDEBAR
+  ========================================== -->
+
+  <div class="content-layout">
+
+    <!-- =======================================
+         MAIN CONTENT
+    ======================================== -->
+
+    <div class="main-content">
+
+      <!-- TODAY'S FREE TIPS -->
+
+      <section class="section">
+
+        <div class="section-header">
+
+          <div>
+
+            <h2 class="section-title">
+              Today's Free Tips
+            </h2>
+
+            <p class="section-description">
+              Explore today's selected matches.
+            </p>
+
+          </div>
+
+          <a
+            routerLink="/predictions/free"
+            class="section-link">
+
+            View all
+
+            <lucide-icon
+              [img]="ArrowRight"
+              [size]="17">
+            </lucide-icon>
+
+          </a>
+
         </div>
-  
-      </div>
-  
-    </section>
-  
-    <section class="section">
-  
-      <h3 class="mb-4">
-        Prediction Categories
-      </h3>
-  
-      <div class="category-grid">
-  
-        <div class="card card-hover">
-          <h4>Free Tips</h4>
-          <p class="text-caption">Daily predictions</p>
+
+        <!-- CURRENT PREDICTIONS -->
+
+        <div class="prediction-list">
+
+          @for (
+            prediction of currentPredictions();
+            track prediction.id ?? $index;
+            let index = $index
+          ) {
+
+            <app-prediction-card
+              [prediction]="prediction" />
+
+            <!-- IN-FEED ADVERTISEMENT -->
+
+            @if (
+              showAdPlaceholders &&
+              (index + 1) % inFeedAdInterval === 0 &&
+              index < currentPredictions().length - 1
+            ) {
+
+              <app-in-feed-ad />
+
+            }
+
+          } @empty {
+
+            <!-- EMPTY CURRENT PREDICTIONS -->
+
+            <div class="empty-state card">
+
+              <lucide-icon
+                [img]="CalendarDays"
+                [size]="40">
+              </lucide-icon>
+
+              <h3>
+                No predictions available
+              </h3>
+
+              <p>
+                Please check again later for new
+                match predictions.
+              </p>
+
+            </div>
+
+          }
+
         </div>
-  
-        <div class="card card-hover">
-          <h4>Single Tips</h4>
-          <p class="text-caption">Selected predictions</p>
+
+      </section>
+
+
+      <!-- =====================================
+           MOBILE VIP PROMOTION
+
+           Visible only on tablets and mobile.
+      ====================================== -->
+
+      <section class="section mobile-vip">
+
+        <app-vip-card />
+
+      </section>
+
+
+      <!-- =====================================
+           RECENT RESULTS
+      ====================================== -->
+
+      <section class="section">
+
+        <div class="section-header">
+
+          <div>
+
+            <h2 class="section-title">
+              Recent Results
+            </h2>
+
+            <p class="section-description">
+              Review previous match predictions.
+            </p>
+
+          </div>
+
+          <a
+            routerLink="/results"
+            class="section-link">
+
+            View all
+
+            <lucide-icon
+              [img]="ArrowRight"
+              [size]="17">
+            </lucide-icon>
+
+          </a>
+
         </div>
-  
-        <div class="card card-hover">
-          <h4>Basketball</h4>
-          <p class="text-caption">Basketball predictions</p>
+
+        <!-- PAST PREDICTIONS -->
+
+        <div class="prediction-list">
+
+          @for (
+            prediction of pastPredictions();
+            track prediction.id ?? $index
+          ) {
+
+            <app-prediction-card
+              [prediction]="prediction"
+              [showDate]="true" />
+
+          } @empty {
+
+            <!-- EMPTY PAST PREDICTIONS -->
+
+            <div class="empty-state card">
+
+              <lucide-icon
+                [img]="History"
+                [size]="40">
+              </lucide-icon>
+
+              <h3>
+                No previous results
+              </h3>
+
+              <p>
+                Historical results will appear here.
+              </p>
+
+            </div>
+
+          }
+
         </div>
-  
-        <div class="card card-hover vip-card">
-          <h4>VIP Tips</h4>
-          <p class="text-caption">Premium predictions</p>
-        </div>
-  
-      </div>
-  
-    </section>
-  
-    <section class="section">
-  
-      <div class="tabs mb-4">
-  
-        <button class="tab active">
-          Current
-        </button>
-  
-        <button class="tab">
-          Past
-        </button>
-  
-      </div>
-  
-      <div class="prediction-list">
-  
-        <!-- Pending prediction -->
-  
-        <div class="prediction-card">
-  
-          <div class="prediction-header">
-  
-            <span class="prediction-league">
-              England - Premier League
+
+      </section>
+
+    </div>
+
+
+    <!-- =======================================
+         DESKTOP SIDEBAR
+
+         Visible only on desktop.
+         Contains:
+         1. VIP promotion
+         2. Sidebar advertisement
+         3. Quick links
+    ======================================== -->
+
+    <aside
+      class="sidebar-content"
+      aria-label="Additional information">
+
+      <!-- DESKTOP VIP PROMOTION -->
+
+      <app-vip-card />
+
+
+      <!-- SIDEBAR ADVERTISEMENT -->
+
+      <app-sidebar-ad />
+
+
+      <!-- QUICK LINKS -->
+
+      <div class="card sidebar-information">
+
+        <h3 class="card-title">
+          Quick Links
+        </h3>
+
+        @for (category of categories; track category.id) {
+
+          <a
+            [routerLink]="category.route"
+            class="quick-link">
+
+            <span>
+              {{ category.title }}
             </span>
-  
-            <span class="prediction-time">
-              18:30
-            </span>
-  
-          </div>
-  
-          <div class="prediction-match">
-            Arsenal vs Chelsea
-          </div>
-  
-          <hr class="prediction-divider">
-  
-          <div class="prediction-details">
-  
-            <div class="prediction-detail">
-  
-              <span class="prediction-label">
-                Prediction
-              </span>
-  
-              <div class="prediction-value tip-pending">
-                Over 1.5
-              </div>
-  
-            </div>
-  
-            <div class="prediction-detail">
-  
-              <span class="prediction-label">
-                Odds
-              </span>
-  
-              <div class="prediction-value tip-pending">
-                1.45
-              </div>
-  
-            </div>
-  
-            <div class="prediction-detail">
-  
-              <span class="prediction-label">
-                Results
-              </span>
-  
-              <div class="prediction-value tip-result">
-                —
-              </div>
-  
-            </div>
-  
-          </div>
-  
-        </div>
-  
-        <!-- Winning prediction -->
-  
-        <div class="prediction-card">
-  
-          <div class="prediction-header">
-  
-            <span class="prediction-league">
-              Spain - La Liga
-            </span>
-  
-            <span class="tip-status tip-won">
-              Won
-            </span>
-  
-          </div>
-  
-          <div class="prediction-match">
-            Barcelona vs Sevilla
-          </div>
-  
-          <hr class="prediction-divider">
-  
-          <div class="prediction-details">
-  
-            <div class="prediction-detail">
-  
-              <span class="prediction-label">
-                Prediction
-              </span>
-  
-              <div class="prediction-value tip-won">
-                Home Win
-              </div>
-  
-            </div>
-  
-            <div class="prediction-detail">
-  
-              <span class="prediction-label">
-                Odds
-              </span>
-  
-              <div class="prediction-value tip-won">
-                1.60
-              </div>
-  
-            </div>
-  
-            <div class="prediction-detail">
-  
-              <span class="prediction-label">
-                Results
-              </span>
-  
-              <div class="prediction-value tip-result">
-                3 - 0
-              </div>
-  
-            </div>
-  
-          </div>
-  
-        </div>
-  
-        <!-- In-feed advertisement -->
-  
-        <div class="ad-container ad-in-feed">
-  
-          <span class="ad-label">
-            Advertisement
+
+            <lucide-icon
+              [img]="ArrowRight"
+              [size]="16">
+            </lucide-icon>
+
+          </a>
+
+        }
+
+        <!-- PAST RESULTS LINK -->
+
+        <a
+          routerLink="/results"
+          class="quick-link">
+
+          <span>
+            Past Results
           </span>
-  
-          <div class="ad-placeholder">
-            In-feed Advertisement
-          </div>
-  
-        </div>
-  
-        <!-- Losing prediction -->
-  
-        <div class="prediction-card">
-  
-          <div class="prediction-header">
-  
-            <span class="prediction-league">
-              Germany - Bundesliga
-            </span>
-  
-            <span class="tip-status tip-lost">
-              Lost
-            </span>
-  
-          </div>
-  
-          <div class="prediction-match">
-            Bayern Munich vs Dortmund
-          </div>
-  
-          <hr class="prediction-divider">
-  
-          <div class="prediction-details">
-  
-            <div class="prediction-detail">
-  
-              <span class="prediction-label">
-                Prediction
-              </span>
-  
-              <div class="prediction-value tip-lost">
-                Over 2.5
-              </div>
-  
-            </div>
-  
-            <div class="prediction-detail">
-  
-              <span class="prediction-label">
-                Odds
-              </span>
-  
-              <div class="prediction-value tip-lost">
-                1.75
-              </div>
-  
-            </div>
-  
-            <div class="prediction-detail">
-  
-              <span class="prediction-label">
-                Results
-              </span>
-  
-              <div class="prediction-value tip-result">
-                1 - 0
-              </div>
-  
-            </div>
-  
-          </div>
-  
-        </div>
-  
+
+          <lucide-icon
+            [img]="ArrowRight"
+            [size]="16">
+          </lucide-icon>
+
+        </a>
+
       </div>
-  
-    </section>
-  
-    <p class="text-caption text-center">
-      18+ | Gamble responsibly.
-      Predictions are not guarantees.
-    </p>
-  
+
+    </aside>
+
   </div>
-  
+
+
+  <!-- =========================================
+       PLATFORM FEATURES
+  ========================================== -->
+
+  <section class="section platform-section">
+
+    <div class="platform-heading">
+
+      <h2 class="section-title">
+        Explore Kings Predictions
+      </h2>
+
+      <p class="section-description">
+        Your daily football and basketball insights.
+      </p>
+
+    </div>
+
+    <div class="features-grid">
+
+      @for (feature of features; track feature.title) {
+
+        <div class="card feature-card">
+
+          <div class="category-icon">
+
+            <lucide-icon
+              [img]="feature.icon"
+              [size]="26">
+            </lucide-icon>
+
+          </div>
+
+          <h3>
+            {{ feature.title }}
+          </h3>
+
+          <p>
+            {{ feature.description }}
+          </p>
+
+        </div>
+
+      }
+
+    </div>
+
+  </section>
+
+
+  <!-- =========================================
+       BOTTOM BANNER ADVERTISEMENT
+  ========================================== -->
+
+  @if (showAdPlaceholders) {
+
+    <section class="section">
+
+      <app-banner-ad />
+
+    </section>
+
+  }
+
+
+  <!-- =========================================
+       RESPONSIBLE GAMBLING
+  ========================================== -->
+
+  <section class="card responsible-notice">
+
+    <div class="responsible-icon">
+
+      <lucide-icon
+        [img]="ShieldCheck"
+        [size]="28">
+      </lucide-icon>
+
+    </div>
+
+    <div>
+
+      <h3>
+        Responsible Gambling
+      </h3>
+
+      <p>
+        Kings Predictions provides informational
+        match predictions. Predictions are not
+        guarantees of winning outcomes.
+
+        Gambling involves financial risk and is
+        intended for adults aged 18 and above.
+      </p>
+
+    </div>
+
+  </section>
+
+</div>

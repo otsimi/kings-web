@@ -1,0 +1,75 @@
+<section class="vip-promo">
+
+    <div class="vip-heading">
+  
+      <div class="vip-icon">
+  
+        <lucide-icon
+          [img]="Crown"
+          [size]="28">
+        </lucide-icon>
+  
+      </div>
+  
+      <div>
+  
+        <h2>Kings VIP</h2>
+  
+        <p>Premium predictions</p>
+  
+      </div>
+  
+    </div>
+  
+    <div class="vip-price">
+  
+      <span class="price-amount">
+        ${{ price }}
+      </span>
+  
+      <span class="price-duration">
+        / 24 hours
+      </span>
+  
+    </div>
+  
+    <div class="vip-divider"></div>
+  
+    <div class="vip-features">
+  
+      @for (feature of features; track feature) {
+  
+        <div class="vip-feature">
+  
+          <lucide-icon
+            [img]="CircleCheck"
+            [size]="18">
+          </lucide-icon>
+  
+          <span>{{ feature }}</span>
+  
+        </div>
+  
+      }
+  
+    </div>
+  
+    <a
+      routerLink="/vip"
+      class="btn btn-primary btn-block">
+  
+      Explore VIP Access
+  
+      <lucide-icon
+        [img]="ArrowRight"
+        [size]="18">
+      </lucide-icon>
+  
+    </a>
+  
+    <p class="vip-note">
+      No automatic renewal
+    </p>
+  
+  </section>
+  
