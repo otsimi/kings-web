@@ -1,8 +1,8 @@
 <div class="container page-content home-page">
 
-  <!-- =========================================
+  <!-- =============================================
        HERO SECTION
-  ========================================== -->
+       ============================================= -->
 
   <section class="hero-section">
 
@@ -20,14 +20,19 @@
       </div>
 
       <h1 class="hero-title">
+
         Your Game.
+
         <span>Our Predictions.</span>
+
       </h1>
 
       <p class="hero-description">
+
         Explore daily football and basketball
         predictions, match insights, odds and
         historical results in one place.
+
       </p>
 
       <div class="hero-actions">
@@ -62,13 +67,11 @@
           [size]="16">
         </lucide-icon>
 
-        <span>{{ today }}</span>
+        <span>{{ today() }}</span>
 
       </div>
 
     </div>
-
-    <!-- HERO CROWN ILLUSTRATION -->
 
     <div
       class="hero-visual"
@@ -95,9 +98,9 @@
   </section>
 
 
-  <!-- =========================================
+  <!-- =============================================
        TOP BANNER ADVERTISEMENT
-  ========================================== -->
+       ============================================= -->
 
   @if (showAdPlaceholders) {
 
@@ -110,9 +113,9 @@
   }
 
 
-  <!-- =========================================
+  <!-- =============================================
        PREDICTION CATEGORIES
-  ========================================== -->
+       ============================================= -->
 
   <section class="section">
 
@@ -121,11 +124,15 @@
       <div>
 
         <h2 class="section-title">
+
           Prediction Categories
+
         </h2>
 
         <p class="section-description">
+
           Choose your preferred prediction category.
+
         </p>
 
       </div>
@@ -134,7 +141,10 @@
 
     <div class="category-grid">
 
-      @for (category of categories; track category.id) {
+      @for (
+        category of categories;
+        track category.id
+      ) {
 
         <app-category-card
           [category]="category" />
@@ -145,129 +155,176 @@
 
   </section>
 
+  <!-- =============================================
+       MAIN CONTENT AND SIDEBAR
+       ============================================= -->
 
-  <!-- =========================================
-       DEVELOPMENT NOTICE
-  ========================================== -->
+  <div class="content-layout">
 
-  @if (isDemoMode) {
+    <div class="main-content">
 
-    <div class="demo-notice">
 
-      <strong>Development preview:</strong>
+      <!-- =========================================
+           TODAY'S FREE TIPS
+           ========================================= -->
 
-      Sample predictions and results are displayed
-      until Firebase integration is completed.
+      
+<!-- TODAY'S FREE TIPS -->
+
+<section class="section">
+
+  <div class="section-header">
+
+    <div>
+
+      <h2 class="section-title">
+        Today's Free Tips
+      </h2>
+
+      <p class="section-description">
+        Explore today's selected matches.
+      </p>
+
+    </div>
+
+    <a
+      routerLink="/predictions/free"
+      class="section-link">
+
+      View all
+
+      <lucide-icon
+        [img]="ArrowRight"
+        [size]="17">
+      </lucide-icon>
+
+    </a>
+
+  </div>
+
+
+  <!-- LOADING STATE -->
+
+  @if (loading()) {
+
+    <div
+      class="card prediction-loading"
+      role="status">
+
+      <lucide-icon
+        class="loading-spinner"
+        [img]="LoaderCircle"
+        [size]="36">
+      </lucide-icon>
+
+      <h3>Loading predictions</h3>
+
+      <p>
+        Retrieving today's match predictions...
+      </p>
 
     </div>
 
   }
 
 
-  <!-- =========================================
-       MAIN CONTENT AND DESKTOP SIDEBAR
-  ========================================== -->
+  <!-- ERROR STATE -->
 
-  <div class="content-layout">
+  @else if (error()) {
 
-    <!-- =======================================
-         MAIN CONTENT
-    ======================================== -->
+    <div
+      class="card prediction-error"
+      role="alert">
 
-    <div class="main-content">
+      <lucide-icon
+        [img]="AlertCircle"
+        [size]="36">
+      </lucide-icon>
 
-      <!-- TODAY'S FREE TIPS -->
+      <h3>Unable to load predictions</h3>
 
-      <section class="section">
+      <p>{{ error() }}</p>
 
-        <div class="section-header">
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="retryPredictions()">
 
-          <div>
+        <lucide-icon
+          [img]="RefreshCw"
+          [size]="17">
+        </lucide-icon>
 
-            <h2 class="section-title">
-              Today's Free Tips
-            </h2>
+        Try Again
 
-            <p class="section-description">
-              Explore today's selected matches.
-            </p>
+      </button>
 
-          </div>
+    </div>
 
-          <a
-            routerLink="/predictions/free"
-            class="section-link">
+  }
 
-            View all
 
-            <lucide-icon
-              [img]="ArrowRight"
-              [size]="17">
-            </lucide-icon>
+  <!-- PREDICTION LIST -->
 
-          </a>
+  @else {
 
-        </div>
+    <div class="prediction-list">
 
-        <!-- CURRENT PREDICTIONS -->
+      @for (
+        prediction of currentPredictions();
+        track prediction.id;
+        let index = $index
+      ) {
 
-        <div class="prediction-list">
+        <app-prediction-card
+          [prediction]="prediction" />
 
-          @for (
-            prediction of currentPredictions();
-            track prediction.id ?? $index;
-            let index = $index
-          ) {
 
-            <app-prediction-card
-              [prediction]="prediction" />
+        <!-- IN-FEED ADVERTISEMENT -->
 
-            <!-- IN-FEED ADVERTISEMENT -->
+        @if (
+          showAdPlaceholders &&
+          (index + 1) % inFeedAdInterval === 0 &&
+          index < currentPredictions().length - 1
+        ) {
 
-            @if (
-              showAdPlaceholders &&
-              (index + 1) % inFeedAdInterval === 0 &&
-              index < currentPredictions().length - 1
-            ) {
+          <app-in-feed-ad />
 
-              <app-in-feed-ad />
+        }
 
-            }
+      } @empty {
 
-          } @empty {
+        <div class="empty-state card">
 
-            <!-- EMPTY CURRENT PREDICTIONS -->
+          <lucide-icon
+            [img]="CalendarDays"
+            [size]="40">
+          </lucide-icon>
 
-            <div class="empty-state card">
+          <h3>
+            No predictions available
+          </h3>
 
-              <lucide-icon
-                [img]="CalendarDays"
-                [size]="40">
-              </lucide-icon>
-
-              <h3>
-                No predictions available
-              </h3>
-
-              <p>
-                Please check again later for new
-                match predictions.
-              </p>
-
-            </div>
-
-          }
+          <p>
+            Today's predictions have not been
+            published yet. Please check again later.
+          </p>
 
         </div>
 
-      </section>
+      }
+
+    </div>
+
+  }
+
+</section>
 
 
-      <!-- =====================================
+
+      <!-- =========================================
            MOBILE VIP PROMOTION
-
-           Visible only on tablets and mobile.
-      ====================================== -->
+           ========================================= -->
 
       <section class="section mobile-vip">
 
@@ -276,106 +333,163 @@
       </section>
 
 
-      <!-- =====================================
-           RECENT RESULTS
-      ====================================== -->
+     
+<!-- RECENT RESULTS -->
 
-      <section class="section">
+<section class="section">
 
-        <div class="section-header">
+  <div class="section-header">
 
-          <div>
+    <div>
 
-            <h2 class="section-title">
-              Recent Results
-            </h2>
+      <h2 class="section-title">
+        Recent Results
+      </h2>
 
-            <p class="section-description">
-              Review previous match predictions.
-            </p>
+      <p class="section-description">
+        Review previous match predictions.
+      </p>
 
-          </div>
+    </div>
 
-          <a
-            routerLink="/results"
-            class="section-link">
+    <a
+      routerLink="/results"
+      class="section-link">
 
-            View all
+      View all
 
-            <lucide-icon
-              [img]="ArrowRight"
-              [size]="17">
-            </lucide-icon>
+      <lucide-icon
+        [img]="ArrowRight"
+        [size]="17">
+      </lucide-icon>
 
-          </a>
+    </a>
+
+  </div>
+
+
+  <!-- LOADING STATE -->
+
+  @if (loading()) {
+
+    <div
+      class="card prediction-loading"
+      role="status">
+
+      <lucide-icon
+        class="loading-spinner"
+        [img]="LoaderCircle"
+        [size]="32">
+      </lucide-icon>
+
+      <h3>Loading recent results</h3>
+
+      <p>
+        Retrieving historical match results...
+      </p>
+
+    </div>
+
+  }
+
+
+  <!-- ERROR STATE -->
+
+  @else if (error()) {
+
+    <div class="card prediction-error">
+
+      <lucide-icon
+        [img]="AlertCircle"
+        [size]="32">
+      </lucide-icon>
+
+      <h3>Results unavailable</h3>
+
+      <p>
+        Recent results could not be retrieved.
+      </p>
+
+      <button
+        type="button"
+        class="btn btn-outline"
+        (click)="retryPredictions()">
+
+        Try Again
+
+      </button>
+
+    </div>
+
+  }
+
+
+  <!-- HISTORICAL PREDICTIONS -->
+
+  @else {
+
+    <div class="prediction-list">
+
+      @for (
+        prediction of pastPredictions();
+        track prediction.id
+      ) {
+
+        <app-prediction-card
+          [prediction]="prediction"
+          [showDate]="true" />
+
+      } @empty {
+
+        <div class="empty-state card">
+
+          <lucide-icon
+            [img]="History"
+            [size]="40">
+          </lucide-icon>
+
+          <h3>No previous results</h3>
+
+          <p>
+            Historical results will appear here
+            once available.
+          </p>
 
         </div>
 
-        <!-- PAST PREDICTIONS -->
+      }
 
-        <div class="prediction-list">
+    </div>
 
-          @for (
-            prediction of pastPredictions();
-            track prediction.id ?? $index
-          ) {
+  }
 
-            <app-prediction-card
-              [prediction]="prediction"
-              [showDate]="true" />
+</section>
 
-          } @empty {
-
-            <!-- EMPTY PAST PREDICTIONS -->
-
-            <div class="empty-state card">
-
-              <lucide-icon
-                [img]="History"
-                [size]="40">
-              </lucide-icon>
-
-              <h3>
-                No previous results
-              </h3>
-
-              <p>
-                Historical results will appear here.
-              </p>
-
-            </div>
-
-          }
-
-        </div>
-
-      </section>
 
     </div>
 
 
-    <!-- =======================================
+    <!-- ===========================================
          DESKTOP SIDEBAR
-
-         Visible only on desktop.
-         Contains:
-         1. VIP promotion
-         2. Sidebar advertisement
-         3. Quick links
-    ======================================== -->
+         =========================================== -->
 
     <aside
       class="sidebar-content"
       aria-label="Additional information">
 
-      <!-- DESKTOP VIP PROMOTION -->
+
+      <!-- VIP PROMOTION -->
 
       <app-vip-card />
 
 
       <!-- SIDEBAR ADVERTISEMENT -->
 
-      <app-sidebar-ad />
+      @if (showAdPlaceholders) {
+
+        <app-sidebar-ad />
+
+      }
 
 
       <!-- QUICK LINKS -->
@@ -383,17 +497,24 @@
       <div class="card sidebar-information">
 
         <h3 class="card-title">
+
           Quick Links
+
         </h3>
 
-        @for (category of categories; track category.id) {
+        @for (
+          category of categories;
+          track category.id
+        ) {
 
           <a
             [routerLink]="category.route"
             class="quick-link">
 
             <span>
+
               {{ category.title }}
+
             </span>
 
             <lucide-icon
@@ -405,15 +526,11 @@
 
         }
 
-        <!-- PAST RESULTS LINK -->
-
         <a
           routerLink="/results"
           class="quick-link">
 
-          <span>
-            Past Results
-          </span>
+          <span>Past Results</span>
 
           <lucide-icon
             [img]="ArrowRight"
@@ -429,27 +546,34 @@
   </div>
 
 
-  <!-- =========================================
+  <!-- =============================================
        PLATFORM FEATURES
-  ========================================== -->
+       ============================================= -->
 
   <section class="section platform-section">
 
     <div class="platform-heading">
 
       <h2 class="section-title">
+
         Explore Kings Predictions
+
       </h2>
 
       <p class="section-description">
+
         Your daily football and basketball insights.
+
       </p>
 
     </div>
 
     <div class="features-grid">
 
-      @for (feature of features; track feature.title) {
+      @for (
+        feature of features;
+        track feature.title
+      ) {
 
         <div class="card feature-card">
 
@@ -462,13 +586,9 @@
 
           </div>
 
-          <h3>
-            {{ feature.title }}
-          </h3>
+          <h3>{{ feature.title }}</h3>
 
-          <p>
-            {{ feature.description }}
-          </p>
+          <p>{{ feature.description }}</p>
 
         </div>
 
@@ -479,9 +599,9 @@
   </section>
 
 
-  <!-- =========================================
+  <!-- =============================================
        BOTTOM BANNER ADVERTISEMENT
-  ========================================== -->
+       ============================================= -->
 
   @if (showAdPlaceholders) {
 
@@ -494,9 +614,9 @@
   }
 
 
-  <!-- =========================================
+  <!-- =============================================
        RESPONSIBLE GAMBLING
-  ========================================== -->
+       ============================================= -->
 
   <section class="card responsible-notice">
 
@@ -511,17 +631,17 @@
 
     <div>
 
-      <h3>
-        Responsible Gambling
-      </h3>
+      <h3>Responsible Gambling</h3>
 
       <p>
+
         Kings Predictions provides informational
         match predictions. Predictions are not
         guarantees of winning outcomes.
 
         Gambling involves financial risk and is
         intended for adults aged 18 and above.
+
       </p>
 
     </div>

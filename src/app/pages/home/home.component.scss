@@ -802,3 +802,162 @@
   
   }
   
+// =============================================
+// PREDICTION LOADING AND ERROR STATES
+// =============================================
+
+.prediction-loading,
+.prediction-error,
+.empty-state {
+
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
+
+  text-align: center;
+
+  gap: 12px;
+
+  min-height: 180px;
+
+  padding: 32px 20px;
+
+  background: #FFFFFF;
+
+  border: 1px solid #E2E8F0;
+
+  border-radius: 16px;
+
+  h3 {
+
+    margin: 0;
+
+    font-size: 17px;
+
+    font-weight: 600;
+
+    color: #0F172A;
+
+  }
+
+  p {
+
+    margin: 0;
+
+    max-width: 320px;
+
+    font-size: 13px;
+
+    line-height: 1.6;
+
+    color: #64748B;
+
+  }
+
+}
+
+.prediction-loading {
+
+  lucide-icon {
+    color: #EA8800;
+  }
+
+}
+
+.prediction-error {
+
+  border-color: #FEE2E2;
+
+  lucide-icon {
+    color: #B91C1C;
+  }
+
+  .btn {
+
+    display: inline-flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 8px;
+
+    margin-top: 8px;
+
+    lucide-icon {
+      color: inherit;
+    }
+
+  }
+
+}
+
+.empty-state {
+
+  lucide-icon {
+    color: #94A3B8;
+  }
+
+}
+
+
+// =============================================
+// LOADING ANIMATION
+// =============================================
+
+.loading-spinner {
+
+  display: inline-flex;
+
+  animation: prediction-spin 1s linear infinite;
+
+}
+
+@keyframes prediction-spin {
+
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .loading-spinner {
+    animation: none;
+  }
+
+}
+
+
+// =============================================
+// MOBILE LOADING STATES
+// =============================================
+
+@media (max-width: 767px) {
+
+  .prediction-loading,
+  .prediction-error,
+  .empty-state {
+
+    min-height: 160px;
+
+    padding: 24px 16px;
+
+    h3 {
+      font-size: 15px;
+    }
+
+    p {
+      font-size: 12px;
+    }
+
+  }
+
+}

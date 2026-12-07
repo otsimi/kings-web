@@ -1,1 +1,529 @@
-<p>predictions works!</p>
+<div class="container page-content predictions-page">
+
+    <!-- BREADCRUMB -->
+  
+    <nav
+      class="breadcrumb"
+      aria-label="Breadcrumb">
+  
+      <a routerLink="/">Home</a>
+  
+      <lucide-icon
+        [img]="ChevronRight"
+        [size]="14" />
+  
+      <span>Predictions</span>
+  
+      <lucide-icon
+        [img]="ChevronRight"
+        [size]="14" />
+  
+      <span class="breadcrumb-active">
+        {{ categoryConfig().title }}
+      </span>
+  
+    </nav>
+  
+  
+    <!-- CATEGORY HERO -->
+  
+    <section class="category-hero">
+  
+      <div class="category-hero-content">
+  
+        <div class="category-eyebrow">
+  
+          <lucide-icon
+            [img]="categoryConfig().icon"
+            [size]="17" />
+  
+          KINGS PREDICTIONS
+  
+        </div>
+  
+        <h1>{{ categoryConfig().title }}</h1>
+  
+        <p>{{ categoryConfig().description }}</p>
+  
+        <div class="category-date">
+  
+          <lucide-icon
+            [img]="CalendarDays"
+            [size]="16" />
+  
+          {{ today() }}
+  
+        </div>
+  
+      </div>
+  
+      <div
+        class="category-hero-icon"
+        aria-hidden="true">
+  
+        <lucide-icon
+          [img]="categoryConfig().icon"
+          [size]="92"
+          [strokeWidth]="1.4" />
+  
+      </div>
+  
+    </section>
+  
+  
+    <!-- CATEGORY NAVIGATION -->
+  
+    <nav
+      class="category-navigation"
+      aria-label="Prediction categories">
+  
+      @for (
+        category of categories;
+        track category.slug
+      ) {
+  
+        <a
+          [routerLink]="category.route"
+          class="category-nav-item"
+          [class.active]="
+            categorySlug() === category.slug
+          "
+          [attr.aria-current]="
+            categorySlug() === category.slug
+              ? 'page'
+              : null
+          ">
+  
+          <lucide-icon
+            [img]="category.icon"
+            [size]="19" />
+  
+          <span>{{ category.title }}</span>
+  
+        </a>
+  
+      }
+  
+    </nav>
+  
+  
+    <!-- TOP BANNER -->
+  
+    @if (showAdPlaceholders) {
+  
+      <section class="section">
+  
+        <app-banner-ad />
+  
+      </section>
+  
+    }
+  
+  
+    <!-- MAIN CONTENT -->
+  
+    <div class="content-layout">
+  
+      <div class="main-content">
+  
+        <!-- LOCKED CATEGORY -->
+  
+        @if (isLocked()) {
+  
+          <section class="card locked-card">
+  
+            <div class="locked-icon">
+  
+              <lucide-icon
+                [img]="
+                  categoryConfig().requiresVip
+                    ? Crown
+                    : LockKeyhole
+                "
+                [size]="42" />
+  
+            </div>
+  
+            @if (categoryConfig().requiresVip) {
+  
+              <h2>Premium VIP Predictions</h2>
+  
+              <p>
+                VIP predictions require an active
+                premium access pass.
+              </p>
+  
+              <div class="access-notice">
+                Web VIP access is coming soon.
+              </div>
+  
+            } @else {
+  
+              <h2>Single Tips Access</h2>
+  
+              <p>
+                This category requires an access
+                unlock before viewing predictions.
+              </p>
+  
+              <div class="access-notice">
+                Web rewarded access is coming soon.
+              </div>
+  
+            }
+  
+            <a
+              routerLink="/predictions/free"
+              class="btn btn-primary">
+  
+              Explore Free Tips
+  
+              <lucide-icon
+                [img]="ArrowRight"
+                [size]="18" />
+  
+            </a>
+  
+          </section>
+  
+        } @else {
+  
+          <!-- CURRENT AND PAST TABS -->
+  
+          <div
+            class="prediction-tabs"
+            aria-label="Prediction period">
+  
+            <button
+              type="button"
+              class="prediction-tab"
+              [class.active]="
+                activeTab() === 'current'
+              "
+              [attr.aria-pressed]="
+                activeTab() === 'current'
+              "
+              (click)="selectTab('current')">
+  
+              <lucide-icon
+                [img]="CalendarDays"
+                [size]="18" />
+  
+              Current
+  
+            </button>
+  
+            <button
+              type="button"
+              class="prediction-tab"
+              [class.active]="
+                activeTab() === 'past'
+              "
+              [attr.aria-pressed]="
+                activeTab() === 'past'
+              "
+              (click)="selectTab('past')">
+  
+              <lucide-icon
+                [img]="History"
+                [size]="18" />
+  
+              Past
+  
+            </button>
+  
+          </div>
+  
+  
+          <!-- SECTION HEADING -->
+  
+          <div class="section-header">
+  
+            <div>
+  
+              <h2 class="section-title">
+  
+                {{
+                  activeTab() === 'current'
+                    ? "Today's Predictions"
+                    : 'Past Predictions'
+                }}
+  
+              </h2>
+  
+              <p class="section-description">
+  
+                {{
+                  activeTab() === 'current'
+                    ? today()
+                    : 'Explore previous match predictions.'
+                }}
+  
+              </p>
+  
+            </div>
+  
+            @if (!loading() && !error()) {
+  
+              <span class="prediction-count">
+  
+                {{ visiblePredictions().length }}
+                matches
+  
+              </span>
+  
+            }
+  
+          </div>
+  
+  
+          <!-- LOADING STATE -->
+  
+          @if (loading()) {
+  
+            <div
+              class="card state-card"
+              role="status">
+  
+              <lucide-icon
+                class="loading-spinner"
+                [img]="LoaderCircle"
+                [size]="38" />
+  
+              <h3>Loading predictions</h3>
+  
+              <p>
+                Retrieving match predictions...
+              </p>
+  
+            </div>
+  
+          }
+  
+  
+          <!-- ERROR STATE -->
+  
+          @else if (error()) {
+  
+            <div
+              class="card state-card error-state"
+              role="alert">
+  
+              <lucide-icon
+                [img]="AlertCircle"
+                [size]="38" />
+  
+              <h3>Unable to load predictions</h3>
+  
+              <p>{{ error() }}</p>
+  
+              <button
+                type="button"
+                class="btn btn-primary"
+                (click)="retryPredictions()">
+  
+                <lucide-icon
+                  [img]="RefreshCw"
+                  [size]="17" />
+  
+                Try Again
+  
+              </button>
+  
+            </div>
+  
+          }
+  
+  
+          <!-- PREDICTION LIST -->
+  
+          @else {
+  
+            <div class="prediction-list">
+  
+              @for (
+                prediction of visiblePredictions();
+                track prediction.id;
+                let index = $index
+              ) {
+  
+                <app-prediction-card
+                  [prediction]="prediction"
+                  [showDate]="activeTab() === 'past'" />
+  
+  
+                <!-- IN-FEED ADVERTISEMENT -->
+  
+                @if (
+                  showAdPlaceholders &&
+                  (index + 1) % inFeedAdInterval === 0 &&
+                  index < visiblePredictions().length - 1
+                ) {
+  
+                  <app-in-feed-ad />
+  
+                }
+  
+              } @empty {
+  
+                <div class="card state-card empty-state">
+  
+                  <lucide-icon
+                    [img]="
+                      activeTab() === 'current'
+                        ? CalendarDays
+                        : History
+                    "
+                    [size]="42" />
+  
+                  <h3>No predictions available</h3>
+  
+                  <p>
+  
+                    {{
+                      activeTab() === 'current'
+                        ? "Today's predictions have not been published yet."
+                        : 'Historical predictions will appear here.'
+                    }}
+  
+                  </p>
+  
+                </div>
+  
+              }
+  
+            </div>
+  
+          }
+  
+        }
+  
+  
+        <!-- MOBILE VIP PROMOTION -->
+  
+        @if (categorySlug() !== 'vip') {
+  
+          <section class="mobile-vip">
+  
+            <app-vip-card />
+  
+          </section>
+  
+        }
+  
+      </div>
+  
+  
+      <!-- DESKTOP SIDEBAR -->
+  
+      <aside
+        class="sidebar-content"
+        aria-label="Additional information">
+  
+        @if (categorySlug() !== 'vip') {
+  
+          <app-vip-card />
+  
+        }
+  
+        @if (showAdPlaceholders) {
+  
+          <app-sidebar-ad />
+  
+        }
+  
+  
+        <!-- QUICK LINKS -->
+  
+        <div class="card sidebar-information">
+  
+          <h3>Prediction Categories</h3>
+  
+          @for (
+            category of categories;
+            track category.slug
+          ) {
+  
+            <a
+              [routerLink]="category.route"
+              class="quick-link"
+              [class.active-link]="
+                categorySlug() === category.slug
+              ">
+  
+              <lucide-icon
+                [img]="category.icon"
+                [size]="17" />
+  
+              <span>{{ category.title }}</span>
+  
+              <lucide-icon
+                [img]="ChevronRight"
+                [size]="15" />
+  
+            </a>
+  
+          }
+  
+          <a
+            routerLink="/results"
+            class="quick-link">
+  
+            <lucide-icon
+              [img]="History"
+              [size]="17" />
+  
+            <span>Past Results</span>
+  
+            <lucide-icon
+              [img]="ChevronRight"
+              [size]="15" />
+  
+          </a>
+  
+        </div>
+  
+      </aside>
+  
+    </div>
+  
+  
+    <!-- BOTTOM BANNER -->
+  
+    @if (showAdPlaceholders) {
+  
+      <section class="section">
+  
+        <app-banner-ad />
+  
+      </section>
+  
+    }
+  
+  
+    <!-- RESPONSIBLE GAMBLING -->
+  
+    <section class="card responsible-notice">
+  
+      <lucide-icon
+        [img]="ShieldCheck"
+        [size]="28" />
+  
+      <div>
+  
+        <h3>Responsible Gambling</h3>
+  
+        <p>
+          Kings Predictions provides informational
+          match predictions. Predictions are not
+          guarantees of winning outcomes.
+          Gambling involves financial risk.
+          Intended for adults aged 18 and above.
+        </p>
+  
+      </div>
+  
+    </section>
+  
+  </div>
+  

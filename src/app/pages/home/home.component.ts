@@ -1,4 +1,11 @@
-import { Component, signal } from '@angular/core';
+import {
+  Component,
+  inject,
+  computed,
+  OnInit,
+  OnDestroy
+} from '@angular/core';
+
 import { RouterLink } from '@angular/router';
 
 import {
@@ -9,8 +16,16 @@ import {
   History,
   ShieldCheck,
   TrendingUp,
-  Globe
+  Globe,
+  AlertCircle,
+  RefreshCw,
+  LoaderCircle
 } from 'lucide-angular';
+
+
+// =============================================
+// SHARED COMPONENTS
+// =============================================
 
 import { CategoryCard } from
   '../../shared/components/category-card/category-card.component';
@@ -30,20 +45,39 @@ import { SidebarAd } from
 import { VipCard } from
   '../../shared/components/vip-card/vip-card/vip-card.component';
 
+
+// =============================================
+// SERVICES
+// =============================================
+
+import { PredictionService } from
+  '../../core/services/prediction.service';
+
+
+// =============================================
+// CONSTANTS AND UTILITIES
+// =============================================
+
 import { PREDICTION_CATEGORIES } from
   '../../core/services/constants/prediction-categories';
 
-import {
-  MOCK_CURRENT_PREDICTIONS,
-  MOCK_PAST_PREDICTIONS
-} from '../../core/services/constants/mock-predictions';
+import { GamesCategory } from
+  '../../core/services/constants/games-category';
 
-import { Prediction } from
-  '../../core/services/models/prediction.model';
+import { getFormattedToday } from
+  '../../core/services/utils/date-utils';
+
+
+// =============================================
+// COMPONENT CONFIGURATION
+// =============================================
 
 @Component({
+
   selector: 'app-home',
+
   standalone: true,
+
   imports: [
     RouterLink,
     LucideAngularModule,
@@ -54,12 +88,25 @@ import { Prediction } from
     SidebarAd,
     VipCard
   ],
-  templateUrl: './home.component.html',
-  styleUrl: './home.component.scss'
-})
-export class Home {
 
-  // Icons
+  templateUrl: './home.component.html',
+
+  styleUrl: './home.component.scss'
+
+})
+export class Home implements OnInit, OnDestroy {
+
+  // =============================================
+  // SERVICES
+  // =============================================
+
+  private readonly predictionService =
+    inject(PredictionService);
+
+
+  // =============================================
+  // ICONS
+  // =============================================
 
   readonly Crown = Crown;
   readonly ArrowRight = ArrowRight;
@@ -68,60 +115,155 @@ export class Home {
   readonly ShieldCheck = ShieldCheck;
   readonly TrendingUp = TrendingUp;
   readonly Globe = Globe;
+  readonly AlertCircle = AlertCircle;
+  readonly RefreshCw = RefreshCw;
+  readonly LoaderCircle = LoaderCircle;
 
-  // Prediction categories
 
-  readonly categories = PREDICTION_CATEGORIES;
+  // =============================================
+  // PREDICTION CATEGORIES
+  // =============================================
 
-  // Temporary development data
+  readonly categories =
+    PREDICTION_CATEGORIES;
 
-  readonly currentPredictions =
-    signal<Prediction[]>(MOCK_CURRENT_PREDICTIONS);
 
-  readonly pastPredictions =
-    signal<Prediction[]>(MOCK_PAST_PREDICTIONS);
+  // =============================================
+  // DASHBOARD CONFIGURATION
+  // =============================================
 
-  // Advertisement configuration
+  readonly currentPredictionLimit = 6;
+
+  readonly pastPredictionLimit = 4;
 
   readonly showAdPlaceholders = true;
 
   readonly inFeedAdInterval = 2;
 
-  readonly isDemoMode = true;
 
-  // Current date
+  // =============================================
+  // PREDICTION STATE
+  // =============================================
 
-  readonly today = new Intl.DateTimeFormat(
-    'en-GB',
-    {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric'
-    }
-  ).format(new Date());
+  readonly loading =
+    this.predictionService.loading;
 
-  // Platform features
+  readonly error =
+    this.predictionService.error;
+
+
+  // =============================================
+  // CURRENT PREDICTIONS
+  // =============================================
+
+  readonly currentPredictions = computed(() => {
+
+    return this.predictionService
+
+      .currentPredictions()
+
+      .slice(0, this.currentPredictionLimit);
+
+  });
+
+
+  // =============================================
+  // RECENT RESULTS
+  // =============================================
+
+  readonly pastPredictions = computed(() => {
+
+    return this.predictionService
+
+      .pastPredictions()
+
+      .filter(prediction =>
+        prediction.outCome === 'true' ||
+        prediction.outCome === 'false'
+      )
+
+      .slice(0, this.pastPredictionLimit);
+
+  });
+
+
+  // =============================================
+  // CURRENT DATE
+  // =============================================
+
+  readonly today = computed(() => {
+
+    // Recalculate when the service date changes.
+
+    this.predictionService.today();
+
+    return getFormattedToday();
+
+  });
+
+
+  // =============================================
+  // PLATFORM FEATURES
+  // =============================================
 
   readonly features = [
+
     {
       icon: CalendarDays,
       title: 'Daily Predictions',
       description:
         'Explore regularly updated match predictions.'
     },
+
     {
       icon: Globe,
       title: 'Multiple Leagues',
       description:
         'Football and basketball from different competitions.'
     },
+
     {
       icon: History,
       title: 'Transparent Results',
       description:
         'Review previous predictions and match outcomes.'
     }
+
   ];
+
+
+  // =============================================
+  // INITIALIZATION
+  // =============================================
+
+  ngOnInit(): void {
+
+    this.predictionService.startListening(
+      GamesCategory.FREE
+    );
+
+  }
+
+
+  // =============================================
+  // RETRY LOADING
+  // =============================================
+
+  retryPredictions(): void {
+
+    this.predictionService.retry();
+
+  }
+
+
+  // =============================================
+  // CLEANUP
+  // =============================================
+
+  ngOnDestroy(): void {
+
+    this.predictionService.stopListening();
+
+  }
 
 }
