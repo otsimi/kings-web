@@ -1,0 +1,58 @@
+:host {
+    display: block;
+    min-width: 0;
+  }
+  
+  .match-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  
+  .prediction-match {
+    margin-bottom: 0;
+    min-width: 0;
+  }
+  
+  .tip-status {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  
+  .match-schedule {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  
+  .prediction-card {
+    transition:
+      box-shadow 200ms ease,
+      border-color 200ms ease;
+  
+    &:hover {
+      border-color: #CBD5E1;
+      box-shadow: var(--shadow-md);
+    }
+  }
+  
+  @media (max-width: 767px) {
+  
+    .match-heading {
+      gap: 8px;
+    }
+  
+    .tip-status {
+      padding: 4px 8px;
+      font-size: 10px;
+    }
+  
+    .match-schedule {
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+    }
+  }
+  

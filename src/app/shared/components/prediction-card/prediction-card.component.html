@@ -1,1 +1,102 @@
-<p>prediction-card works!</p>
+<article class="prediction-card">
+
+    <!-- League and match time -->
+  
+    <div class="prediction-header">
+  
+      <span class="prediction-league">
+        {{ prediction().league }}
+      </span>
+  
+      <div class="match-schedule">
+  
+        @if (showDate()) {
+  
+          <span class="prediction-date">
+            {{ prediction().Date }}
+          </span>
+  
+        }
+  
+        <span class="prediction-time">
+          {{ prediction().Time }}
+        </span>
+  
+      </div>
+  
+    </div>
+  
+    <!-- Match name and status -->
+  
+    <div class="match-heading">
+  
+      <h3 class="prediction-match">
+        {{ prediction().Games }}
+      </h3>
+  
+      <span
+        class="tip-status"
+        [class]="statusClass()">
+  
+        {{ statusLabel() }}
+  
+      </span>
+  
+    </div>
+  
+    <hr class="prediction-divider">
+  
+    <!-- Prediction details -->
+  
+    <div class="prediction-details">
+  
+      <div class="prediction-detail">
+  
+        <span class="prediction-label">
+          Prediction
+        </span>
+  
+        <div
+          class="prediction-value"
+          [class]="statusClass()">
+  
+          {{ prediction().Prediction }}
+  
+        </div>
+  
+      </div>
+  
+      <div class="prediction-detail">
+  
+        <span class="prediction-label">
+          Odds
+        </span>
+  
+        <div
+          class="prediction-value"
+          [class]="statusClass()">
+  
+          {{ prediction().Odds }}
+  
+        </div>
+  
+      </div>
+  
+      <div class="prediction-detail">
+  
+        <span class="prediction-label">
+          Results
+        </span>
+  
+        <div class="prediction-value tip-result">
+  
+          {{ prediction().Results || '—' }}
+  
+        </div>
+  
+      </div>
+  
+    </div>
+  
+  </article>
+  

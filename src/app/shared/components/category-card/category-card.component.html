@@ -1,1 +1,40 @@
-<p>category-card works!</p>
+<a
+  [routerLink]="category().route"
+  class="category-card card card-hover"
+  [class.premium-card]="category().premium">
+
+  <div
+    class="category-icon"
+    [class.category-icon-vip]="category().premium">
+
+    <lucide-icon
+      [img]="categoryIcon()"
+      [size]="26">
+    </lucide-icon>
+
+  </div>
+
+  <div class="category-content">
+
+    <h3 class="category-title">
+      {{ category().title }}
+    </h3>
+
+    <p class="category-description">
+      {{ category().description }}
+    </p>
+
+  </div>
+
+  <div class="category-action">
+
+    <span>View Tips</span>
+
+    <lucide-icon
+      [img]="ArrowRight"
+      [size]="18">
+    </lucide-icon>
+
+  </div>
+
+</a>
