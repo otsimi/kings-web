@@ -28,7 +28,10 @@ import {
   Mail,
   List,
   Shield,
-  FileText
+  FileText,
+  LogIn,
+LogOut,
+UserCircle
 } from 'lucide-angular';
 
 import { filter } from 'rxjs';
@@ -41,6 +44,9 @@ import {
   PREDICTION_NAVIGATION,
   INFORMATION_NAVIGATION
 } from '../../../core/services/constants/navigation';
+
+import { AuthService } from
+  '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-header',
@@ -57,6 +63,9 @@ export class Header {
 
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  readonly LogIn = LogIn;
+readonly LogOut = LogOut;
+readonly UserCircle = UserCircle;
 
   readonly Crown = Crown;
   readonly House = House;
@@ -169,4 +178,36 @@ export class Header {
       this.predictionsDropdownOpen.set(false);
     }
   }
+
+  private readonly authService = inject(AuthService);
+
+readonly authInitialized =
+  this.authService.initialized;
+
+readonly isAuthenticated =
+  this.authService.isAuthenticated;
+
+readonly user =
+  this.authService.user;
+
+readonly displayName =
+  this.authService.displayName;
+
+
+async logout(): Promise<void> {
+
+  try {
+
+    await this.authService.logout();
+
+    await this.router.navigate(['/']);
+
+  } catch (error) {
+
+    console.error('Logout failed:', error);
+
+  }
+
+}
+
 }

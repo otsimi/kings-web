@@ -12,8 +12,13 @@ import {
   getFirestore
 } from 'firebase/firestore';
 
-import { environment } from
-  '../../../environments/environment';
+import {
+  Auth,
+  getAuth
+} from 'firebase/auth';
+
+import { environment } from '../../../environments/environment';
+
 
 @Injectable({
   providedIn: 'root'
@@ -24,21 +29,24 @@ export class FirebaseService {
 
   readonly firestore: Firestore;
 
+  readonly auth: Auth;
+
+
   constructor() {
 
-    // Prevent duplicate Firebase initialization
-
     this.app = getApps().length === 0
+
       ? initializeApp(environment.firebase)
+
       : getApp();
 
-    // Initialize Cloud Firestore
 
     this.firestore = getFirestore(this.app);
 
-    console.log(
-      '[Firebase] Initialized successfully'
-    );
+    this.auth = getAuth(this.app);
+
+
+    console.log('[Firebase] Initialized successfully');
 
     console.log(
       '[Firebase] Project:',

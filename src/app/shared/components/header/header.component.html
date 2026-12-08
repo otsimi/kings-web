@@ -153,6 +153,56 @@
           VIP Tips
   
         </a>
+
+        @if (authInitialized()) {
+
+          @if (isAuthenticated()) {
+        
+            <div class="header-auth">
+        
+              <span class="header-user-name">
+        
+                <lucide-icon
+                  [img]="UserCircle"
+                  [size]="19" />
+        
+                {{ displayName() }}
+        
+              </span>
+        
+              <button
+                type="button"
+                class="header-auth-button"
+                (click)="logout()">
+        
+                <lucide-icon
+                  [img]="LogOut"
+                  [size]="17" />
+        
+                Sign Out
+        
+              </button>
+        
+            </div>
+        
+          } @else {
+        
+            <a
+              routerLink="/login"
+              class="header-auth-button">
+        
+              <lucide-icon
+                [img]="LogIn"
+                [size]="17" />
+        
+              Sign In
+        
+            </a>
+        
+          }
+        
+        }
+
   
       </nav>
   
@@ -296,6 +346,8 @@
       </nav>
   
     }
+
+    
   
   </header>
   
