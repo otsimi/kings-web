@@ -173,26 +173,20 @@ export class Login implements OnInit {
   private async navigateAfterLogin(): Promise<void> {
 
     const returnUrl =
-      this.route.snapshot.queryParamMap.get(
-        'returnUrl'
-      );
-
-    const safeReturnUrl =
+      this.route.snapshot.queryParamMap.get('returnUrl');
+  
+    const destination =
       returnUrl &&
       returnUrl.startsWith('/') &&
       !returnUrl.startsWith('//') &&
-      !returnUrl.includes('\\') &&
-      !/^\/(login|register|forgot-password)(\/|\?|#|$)/
-        .test(returnUrl)
-
+      !returnUrl.includes('\\')
+  
         ? returnUrl
-
-        : '/';
-
-    await this.router.navigateByUrl(
-      safeReturnUrl
-    );
-
+  
+        : '/account';
+  
+    await this.router.navigateByUrl(destination);
+  
   }
 
 }

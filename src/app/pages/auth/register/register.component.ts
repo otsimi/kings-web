@@ -161,7 +161,7 @@ export class Register implements OnInit {
         password
       );
 
-      await this.router.navigate(['/']);
+      await this.router.navigate(['/account']);
 
     } catch {
 
