@@ -163,8 +163,6 @@ export class Login implements OnInit {
 
     } catch {
 
-      // AuthService provides the error message.
-
     }
 
   }

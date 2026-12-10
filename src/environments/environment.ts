@@ -1,6 +1,8 @@
 export const environment = {
 
     production: false,
+    
+    apiBaseUrl: 'https://tips-solutions-api.brightonobadia058.workers.dev/api',
   
     firebase: {
       apiKey: 'AIzaSyCi4YPSbYwJIiFGlBpr89NfbKsXqkpTKok',
@@ -18,7 +20,25 @@ export const environment = {
       inFeedAdInterval: 2,
       vipPrice: 2,
       vipDurationHours: 24
-    }
+    },
+
+    payment: {
+
+      sandboxEnabled: true,
+    
+      apiBaseUrl: 'http://localhost:8787',
+    
+      mode: 'test',
+    
+      vipPrice: 250,
+    
+      vipAmountMinor: 25000,
+    
+      currency: 'KES',
+    
+      durationHours: 24
+    
+    },
   
   };
   

@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { guestGuard } from './core/services/guard/guest.guard';
+import { authGuard } from './core/services/guard/auth.guard';
 
 export const routes: Routes = [
 
@@ -84,6 +85,30 @@ export const routes: Routes = [
 
     title: 'Reset Password | Kings Predictions'
   },
+
+  {
+    path: 'account',
+    canActivate: [authGuard],
+  
+    loadComponent: () =>
+      import('./pages/account/account.component')
+        .then(m => m.Account),
+  
+    title: 'My Account | Kings Predictions'
+  },
+  {
+    path: 'payment-sandbox',
+  
+    canActivate: [authGuard],
+  
+    loadComponent: () =>
+      import(
+        './pages/payment-sandbox/payment-sandbox/payment-sandbox.component'
+      ).then(m => m.PaymentSandbox),
+  
+    title: 'Payment Sandbox | Kings Predictions'
+  },
+
   {
     path: '**',
 

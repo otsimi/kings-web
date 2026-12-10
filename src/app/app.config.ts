@@ -1,24 +1,35 @@
 import {
-  ApplicationConfig
+  ApplicationConfig,
+  provideZoneChangeDetection
 } from '@angular/core';
 
+import { provideRouter } from '@angular/router';
+
 import {
-  provideRouter,
-  withInMemoryScrolling
-} from '@angular/router';
+  provideHttpClient,
+  withInterceptors
+} from '@angular/common/http';
 
 import { routes } from './app.routes';
+
+import {
+  authInterceptor
+} from './core/services/interceptors/auth.interceptor';
 
 export const appConfig: ApplicationConfig = {
 
   providers: [
 
-    provideRouter(
-      routes,
-      withInMemoryScrolling({
-        scrollPositionRestoration: 'enabled',
-        anchorScrolling: 'enabled'
-      })
+    provideZoneChangeDetection({
+      eventCoalescing: true
+    }),
+
+    provideRouter(routes),
+
+    provideHttpClient(
+      withInterceptors([
+        authInterceptor
+      ])
     )
 
   ]

@@ -66,6 +66,7 @@ import { GamesCategory } from
 
 import { getFormattedToday } from
   '../../core/services/utils/date-utils';
+import { BackendAuthService } from '../../core/services/backend-auth.service';
 
 
 // =============================================
@@ -102,6 +103,9 @@ export class Home implements OnInit, OnDestroy {
 
   private readonly predictionService =
     inject(PredictionService);
+
+    private readonly backendAuthService =
+  inject(BackendAuthService);
 
 
   // =============================================

@@ -1,0 +1,208 @@
+
+<section class="sandbox-page">
+
+    @if (enabled) {
+  
+      <div class="sandbox-container">
+  
+        <header class="page-header">
+  
+          <span class="test-badge">
+            TEST ENVIRONMENT
+          </span>
+  
+          <h1>Payment Sandbox</h1>
+  
+          <p>
+            Test Kings Predictions VIP payments
+            using Paystack.
+          </p>
+  
+        </header>
+  
+  
+        <div class="vip-product">
+  
+          <div class="product-icon">♛</div>
+  
+          <h2>Kings Predictions VIP</h2>
+  
+          <div class="product-price">
+  
+            <span>KES</span>
+  
+            {{ price }}
+  
+          </div>
+  
+          <p>{{ duration }} hours of VIP access</p>
+  
+          <div class="product-features">
+  
+            <span>✓ Premium predictions</span>
+  
+            <span>✓ One-time payment</span>
+  
+            <span>✓ No automatic renewal</span>
+  
+          </div>
+  
+        </div>
+  
+  
+        <div class="payment-panel">
+  
+          <h2>Select payment method</h2>
+  
+          <div class="payment-methods">
+  
+            <button
+              type="button"
+              class="method-card"
+              [class.selected]="selectedMethod() === 'card'"
+              [attr.aria-pressed]="selectedMethod() === 'card'"
+              [disabled]="loading()"
+              (click)="selectPaymentMethod('card')">
+  
+              <span class="method-icon">💳</span>
+  
+              <strong>Card</strong>
+  
+              <small>Visa / Mastercard</small>
+  
+            </button>
+  
+  
+            <button
+              type="button"
+              class="method-card"
+              [class.selected]="selectedMethod() === 'mpesa'"
+              [attr.aria-pressed]="selectedMethod() === 'mpesa'"
+              [disabled]="loading()"
+              (click)="selectPaymentMethod('mpesa')">
+  
+              <span class="method-icon">📱</span>
+  
+              <strong>M-Pesa</strong>
+  
+              <small>Mobile money</small>
+  
+            </button>
+  
+          </div>
+  
+  
+          <button
+            type="button"
+            class="primary-button"
+            [disabled]="loading() || !!payment()"
+            (click)="initializePayment()">
+  
+            @if (loading()) {
+  
+              Initializing payment...
+  
+            } @else {
+  
+              Initialize KES {{ price }} Test Payment
+  
+            }
+  
+          </button>
+  
+  
+          @if (error(); as message) {
+  
+            <div class="error-message" role="alert">
+  
+              {{ message }}
+  
+            </div>
+  
+          }
+  
+  
+          @if (payment(); as result) {
+  
+            <div class="payment-result">
+  
+              <h3>Checkout initialized</h3>
+  
+              <p>
+                The payment has not yet been verified.
+              </p>
+  
+              <dl>
+  
+                <dt>Reference</dt>
+  
+                <dd>{{ result.reference }}</dd>
+  
+                <dt>Amount</dt>
+  
+                <dd>
+                  {{ result.currency }}
+                  {{ result.amountMinor / 100 }}
+                </dd>
+  
+                <dt>Payment status</dt>
+  
+                <dd>Pending</dd>
+  
+              </dl>
+  
+  
+              <button
+                type="button"
+                class="primary-button"
+                (click)="openCheckout()">
+  
+                Continue to Paystack
+  
+              </button>
+  
+  
+              <button
+                type="button"
+                class="secondary-button"
+                (click)="reset()">
+  
+                Reset Sandbox
+  
+              </button>
+  
+            </div>
+  
+          }
+  
+        </div>
+  
+  
+        <div class="sandbox-notice">
+  
+          <strong>Sandbox mode</strong>
+  
+          <p>
+            Use Paystack test payment credentials only.
+            Successful test payments do not grant
+            production VIP access.
+          </p>
+  
+        </div>
+  
+      </div>
+  
+    } @else {
+  
+      <div class="sandbox-container">
+  
+        <h1>Payment sandbox unavailable</h1>
+  
+        <p>This feature is disabled in production.</p>
+  
+      </div>
+  
+    }
+  
+  </section>
+  

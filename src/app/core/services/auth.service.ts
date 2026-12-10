@@ -551,29 +551,30 @@ export class AuthService {
   }
 
 
-  // =============================================
-  // GET FIREBASE ID TOKEN
-  // =============================================
+  
+// =============================================
+// GET FIREBASE AUTHENTICATION TOKEN
+// =============================================
 
-  async getAuthToken(
+async getAuthToken(
+  forceRefresh: boolean = false
+): Promise<string> {
 
-    forceRefresh = false
+  await this.waitUntilReady();
 
-  ): Promise<string> {
+  const user = this.auth.currentUser;
 
-    await this.waitUntilReady();
+  if (!user) {
 
-    const user = this.requireUser();
-
-    return getIdToken(
-
-      user,
-
-      forceRefresh
-
+    throw new Error(
+      'Authentication required. Please sign in.'
     );
 
   }
+
+  return user.getIdToken(forceRefresh);
+
+}
 
 
   // =============================================
