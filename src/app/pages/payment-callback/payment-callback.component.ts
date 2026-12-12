@@ -1,0 +1,578 @@
+import {
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal
+} from '@angular/core';
+
+import { CommonModule } from '@angular/common';
+
+import {
+  ActivatedRoute,
+  Router,
+  RouterLink
+} from '@angular/router';
+
+import {
+  takeUntilDestroyed
+} from '@angular/core/rxjs-interop';
+
+import {
+  PaymentVerificationService
+} from '../../core/services/payment-verification.service';
+
+import {
+  PAYMENT_REFERENCE_PATTERN,
+  PaymentCallbackState,
+  PaymentVerificationData,
+  PaymentVerificationError
+} from '../../core/services/models/payment-verification.model';
+
+import {
+  environment
+} from '../../../environments/environment';
+
+
+@Component({
+  selector: 'app-payment-callback',
+  standalone: true,
+  imports: [
+    CommonModule,
+    RouterLink
+  ],
+  templateUrl: './payment-callback.component.html',
+  styleUrl: './payment-callback.component.scss'
+})
+export class PaymentCallbackComponent implements OnInit {
+
+  private readonly route = inject(ActivatedRoute);
+
+  private readonly router = inject(Router);
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly verificationService =
+    inject(PaymentVerificationService);
+
+  private readonly config = environment.payment;
+
+  private requestGeneration = 0;
+
+  private destroyed = false;
+
+  private retryTimer:
+    ReturnType<typeof setInterval> | undefined;
+
+
+  // ==========================================
+  // COMPONENT STATE
+  // ==========================================
+
+  readonly state =
+    signal<PaymentCallbackState>('initializing');
+
+  readonly reference =
+    signal<string>('');
+
+  readonly result =
+    signal<PaymentVerificationData | null>(null);
+
+  readonly errorMessage =
+    signal<string>('');
+
+  readonly retryCountdown =
+    signal<number>(0);
+
+  readonly sandboxEnabled =
+    this.config.sandboxEnabled;
+
+
+  // ==========================================
+  // COMPUTED STATE
+  // ==========================================
+
+  readonly isBusy = computed(() =>
+
+    this.state() === 'initializing' ||
+    this.state() === 'verifying'
+
+  );
+
+  readonly isSuccessful = computed(() =>
+
+    this.state() === 'success'
+
+  );
+
+  readonly canRetry = computed(() =>
+
+    (
+      this.state() === 'pending' ||
+      this.state() === 'error' ||
+      this.state() === 'unavailable'
+    ) &&
+    PAYMENT_REFERENCE_PATTERN.test(
+      this.reference()
+    ) &&
+    this.retryCountdown() === 0 &&
+    this.sandboxEnabled
+
+  );
+
+  readonly amount = computed(() =>
+
+    (
+      this.result()?.amountMinor ??
+      this.config.vipAmountMinor
+    ) / 100
+
+  );
+
+  readonly paymentMethod = computed(() => {
+
+    const method = this.result()?.paymentMethod;
+
+    if (method === 'card') {
+      return 'Card';
+    }
+
+    if (method === 'mpesa') {
+      return 'M-Pesa';
+    }
+
+    return 'Not confirmed';
+
+  });
+
+  readonly isDuplicateVerification = computed(() =>
+
+    this.result()?.outcome === 'already_verified'
+
+  );
+
+
+  // ==========================================
+  // PAGE TITLES
+  // ==========================================
+
+  readonly title = computed(() => {
+
+    switch (this.state()) {
+
+      case 'initializing':
+        return 'Preparing verification';
+
+      case 'verifying':
+        return 'Verifying your payment';
+
+      case 'success':
+        return 'Payment successful';
+
+      case 'pending':
+        return 'Payment pending';
+
+      case 'failed':
+        return 'Payment failed';
+
+      case 'abandoned':
+        return 'Payment not completed';
+
+      case 'reversed':
+        return 'Payment reversed';
+
+      case 'authentication_required':
+        return 'Sign in required';
+
+      case 'invalid_reference':
+        return 'Invalid payment reference';
+
+      case 'unavailable':
+        return 'Verification unavailable';
+
+      default:
+        return 'Unable to verify payment';
+
+    }
+
+  });
+
+
+  readonly description = computed(() => {
+
+    switch (this.state()) {
+
+      case 'initializing':
+        return 'Preparing your secure payment confirmation.';
+
+      case 'verifying':
+        return 'We are securely confirming your transaction. Please wait.';
+
+      case 'success':
+        return this.isDuplicateVerification()
+          ? 'This payment has already been successfully processed.'
+          : 'Your VIP payment has been successfully confirmed.';
+
+      case 'pending':
+        return 'Your payment is awaiting confirmation. You can safely retry verification.';
+
+      case 'failed':
+        return 'The payment provider reported an unsuccessful transaction.';
+
+      case 'abandoned':
+        return 'The payment provider reported that checkout was not completed.';
+
+      case 'reversed':
+        return 'This transaction has been reversed. Please contact support for assistance.';
+
+      case 'authentication_required':
+        return 'Sign in using the account that initiated this payment.';
+
+      case 'invalid_reference':
+        return 'The payment reference is missing or invalid.';
+
+      case 'unavailable':
+        return this.errorMessage() ||
+          'Payment verification is temporarily unavailable.';
+
+      default:
+        return this.errorMessage() ||
+          'We could not confirm your transaction.';
+
+    }
+
+  });
+
+
+  // ==========================================
+  // COMPONENT LIFECYCLE
+  // ==========================================
+
+  ngOnInit(): void {
+
+    this.destroyRef.onDestroy(() => {
+
+      this.destroyed = true;
+
+      this.requestGeneration++;
+
+      this.clearRetryTimer();
+
+    });
+
+    this.route.queryParamMap
+      .pipe(
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(params => {
+
+        this.requestGeneration++;
+
+        this.clearRetryTimer();
+
+        this.retryCountdown.set(0);
+
+        this.result.set(null);
+
+        this.reference.set('');
+
+        this.errorMessage.set('');
+
+        const references =
+          params.getAll('reference');
+
+        const trxrefs =
+          params.getAll('trxref');
+
+        const reference =
+          references[0] ??
+          trxrefs[0] ??
+          '';
+
+        const conflictingReferences =
+          references.length > 1 ||
+          trxrefs.length > 1 ||
+          (
+            references.length === 1 &&
+            trxrefs.length === 1 &&
+            references[0] !== trxrefs[0]
+          );
+
+        if (
+          conflictingReferences ||
+          !PAYMENT_REFERENCE_PATTERN.test(reference)
+        ) {
+
+          this.state.set('invalid_reference');
+
+          return;
+
+        }
+
+        this.reference.set(reference);
+
+        if (!this.sandboxEnabled) {
+
+          this.state.set('unavailable');
+
+          this.errorMessage.set(
+            'Sandbox payment verification is disabled.'
+          );
+
+          return;
+
+        }
+
+        void this.verify();
+
+      });
+
+  }
+
+
+  // ==========================================
+  // PAYMENT VERIFICATION
+  // ==========================================
+
+  private async verify(): Promise<void> {
+
+    const reference = this.reference();
+
+    const generation = ++this.requestGeneration;
+
+    this.state.set('verifying');
+
+    this.errorMessage.set('');
+
+    try {
+
+      const result =
+        await this.verificationService.verifyPayment(
+          reference
+        );
+
+      if (!this.isCurrentRequest(generation)) {
+        return;
+      }
+
+      this.result.set(result);
+
+      switch (result.outcome) {
+
+        case 'verified':
+        case 'already_verified':
+
+          this.state.set('success');
+
+          break;
+
+        case 'pending':
+
+          this.state.set('pending');
+
+          this.startRetryCooldown(10);
+
+          break;
+
+        case 'failed':
+
+          this.state.set('failed');
+
+          break;
+
+        case 'abandoned':
+
+          this.state.set('abandoned');
+
+          break;
+
+        case 'reversed':
+
+          this.state.set('reversed');
+
+          break;
+
+      }
+
+    } catch (error) {
+
+      if (!this.isCurrentRequest(generation)) {
+        return;
+      }
+
+      this.handleVerificationError(error);
+
+    }
+
+  }
+
+
+  // ==========================================
+  // RETRY PAYMENT VERIFICATION
+  // ==========================================
+
+  retryVerification(): void {
+
+    if (
+      this.isBusy() ||
+      !this.canRetry()
+    ) {
+      return;
+    }
+
+    void this.verify();
+
+  }
+
+
+  // ==========================================
+  // AUTHENTICATION REDIRECTION
+  // ==========================================
+
+  signIn(): void {
+
+    const returnUrl =
+      this.router.serializeUrl(
+        this.router.createUrlTree(
+          ['/payment/callback'],
+          {
+            queryParams: {
+              reference: this.reference()
+            }
+          }
+        )
+      );
+
+    void this.router.navigate(
+      ['/login'],
+      {
+        queryParams: {
+          returnUrl
+        }
+      }
+    );
+
+  }
+
+
+  // ==========================================
+  // ERROR HANDLING
+  // ==========================================
+
+  private handleVerificationError(
+    error: unknown
+  ): void {
+
+    if (
+      error instanceof PaymentVerificationError
+    ) {
+
+      this.errorMessage.set(error.message);
+
+      if (
+        error.code === 'AUTHENTICATION_REQUIRED'
+      ) {
+
+        this.state.set(
+          'authentication_required'
+        );
+
+        return;
+
+      }
+
+      if (
+        error.code === 'INVALID_PAYMENT_REFERENCE'
+      ) {
+
+        this.state.set('invalid_reference');
+
+        return;
+
+      }
+
+      if (
+        error.status >= 500 ||
+        error.code === 'NETWORK_ERROR'
+      ) {
+
+        this.state.set('unavailable');
+
+      } else {
+
+        this.state.set('error');
+
+      }
+
+      this.startRetryCooldown(
+        error.status === 429 ? 60 : 10
+      );
+
+      return;
+
+    }
+
+    this.errorMessage.set(
+      'An unexpected error occurred during payment verification.'
+    );
+
+    this.state.set('error');
+
+    this.startRetryCooldown(10);
+
+  }
+
+
+  // ==========================================
+  // RETRY COOLDOWN
+  // ==========================================
+
+  private startRetryCooldown(
+    seconds: number
+  ): void {
+
+    this.clearRetryTimer();
+
+    this.retryCountdown.set(seconds);
+
+    this.retryTimer = setInterval(() => {
+
+      this.retryCountdown.update(
+        value => Math.max(0, value - 1)
+      );
+
+      if (this.retryCountdown() === 0) {
+        this.clearRetryTimer();
+      }
+
+    }, 1000);
+
+  }
+
+
+  private clearRetryTimer(): void {
+
+    if (this.retryTimer !== undefined) {
+
+      clearInterval(this.retryTimer);
+
+      this.retryTimer = undefined;
+
+    }
+
+  }
+
+
+  private isCurrentRequest(
+    generation: number
+  ): boolean {
+
+    return (
+      !this.destroyed &&
+      generation === this.requestGeneration
+    );
+
+  }
+
+}

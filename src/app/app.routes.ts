@@ -110,6 +110,15 @@ export const routes: Routes = [
   },
 
   {
+    path: 'payment/callback',
+    loadComponent: () =>
+      import(
+        './pages/payment-callback/payment-callback.component'
+      ).then(m => m.PaymentCallbackComponent),
+    title: 'Payment Confirmation | Kings Predictions'
+  },
+
+  {
     path: '**',
 
     redirectTo: ''

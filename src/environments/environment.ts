@@ -23,22 +23,14 @@ export const environment = {
     },
 
     payment: {
-
       sandboxEnabled: true,
-    
       apiBaseUrl: 'http://localhost:8787',
-    
       mode: 'test',
-    
       vipPrice: 250,
-    
       vipAmountMinor: 25000,
-    
       currency: 'KES',
-    
       durationHours: 24
-    
-    },
+    }
   
   };
   
