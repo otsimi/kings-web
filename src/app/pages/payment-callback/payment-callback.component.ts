@@ -1,11 +1,14 @@
 import {
   Component,
   computed,
+  effect,
   DestroyRef,
   inject,
   OnInit,
   signal
 } from '@angular/core';
+
+import { AuthService } from '../../core/services/auth.service';
 
 import { CommonModule } from '@angular/common';
 
@@ -34,6 +37,18 @@ import {
   environment
 } from '../../../environments/environment';
 
+import {
+  PaymentEntitlementSyncService
+} from '../../core/services/payment-entitlement-sync.service';
+
+import {
+  VipEntitlementService
+} from '../../core/services/vip-entitlement.service';
+
+import {
+  PaymentEntitlementSyncResult
+} from '../../core/services/models/payment-entitlement-sync.model';
+
 
 @Component({
   selector: 'app-payment-callback',
@@ -46,6 +61,8 @@ import {
   styleUrl: './payment-callback.component.scss'
 })
 export class PaymentCallbackComponent implements OnInit {
+
+  private readonly authService = inject(AuthService);
 
   private readonly route = inject(ActivatedRoute);
 
@@ -102,7 +119,7 @@ export class PaymentCallbackComponent implements OnInit {
 
   readonly isSuccessful = computed(() =>
 
-    this.state() === 'success'
+    this.state() === 'success' && this.paymentConfirmed()
 
   );
 
@@ -145,6 +162,11 @@ export class PaymentCallbackComponent implements OnInit {
     return 'Not confirmed';
 
   });
+private readonly paymentEntitlementSyncService =inject(PaymentEntitlementSyncService);
+
+private readonly vipEntitlementService =inject(VipEntitlementService);
+
+
 
   readonly isDuplicateVerification = computed(() =>
 
@@ -245,15 +267,59 @@ export class PaymentCallbackComponent implements OnInit {
   });
 
 
+  private entitlementRequestVersion = 0;
+
+
+  
+  private readonly verifiedCustomerUid = signal<string | null>(null);
+  
+  readonly entitlementSyncResult =
+    signal<PaymentEntitlementSyncResult | null>(null);
+  
+  readonly entitlementSyncStatus =
+    this.paymentEntitlementSyncService.status;
+  
+  readonly entitlementSyncError =
+    this.paymentEntitlementSyncService.error;
+  
+  readonly entitlementSyncing =
+    this.paymentEntitlementSyncService.syncing;
+  
+  readonly vipRemainingSeconds =
+    this.vipEntitlementService.remainingSeconds;
+  
+  readonly vipRemainingTime =
+    this.vipEntitlementService.formattedRemainingTime;
+  
+  readonly vipExpiresAt =
+    this.vipEntitlementService.expiresAt;
+  
+
   // ==========================================
   // COMPONENT LIFECYCLE
   // ==========================================
+
+  constructor() {
+    effect(() => {
+      const uid = this.verifiedCustomerUid();
+      if (uid && (!this.authService.isAuthenticated() ||
+          this.authService.userId() !== uid)) {
+        ++this.requestGeneration;
+        this.resetEntitlementSynchronization();
+        this.clearRetryTimer();
+        this.retryCountdown.set(0);
+        this.result.set(null);
+        this.state.set('authentication_required');
+      }
+    }, { allowSignalWrites: true });
+  }
 
   ngOnInit(): void {
 
     this.destroyRef.onDestroy(() => {
 
       this.destroyed = true;
+      this.resetEntitlementSynchronization();
 
       this.requestGeneration++;
 
@@ -268,6 +334,7 @@ export class PaymentCallbackComponent implements OnInit {
       .subscribe(params => {
 
         this.requestGeneration++;
+        this.resetEntitlementSynchronization();
 
         this.clearRetryTimer();
 
@@ -341,12 +408,22 @@ export class PaymentCallbackComponent implements OnInit {
 
     const generation = ++this.requestGeneration;
 
+    this.resetEntitlementSynchronization();
+    this.result.set(null);
     this.state.set('verifying');
 
     this.errorMessage.set('');
 
     try {
 
+      await this.authService.waitUntilReady();
+      if (!this.isCurrentRequest(generation)) return;
+      const uid = this.authService.userId();
+      if (!uid || !this.authService.isAuthenticated()) {
+        this.state.set('authentication_required');
+        return;
+      }
+      this.verifiedCustomerUid.set(uid);
       const result =
         await this.verificationService.verifyPayment(
           reference
@@ -356,6 +433,11 @@ export class PaymentCallbackComponent implements OnInit {
         return;
       }
 
+      if (!this.authService.isAuthenticated() || this.authService.userId() !== uid) {
+        this.resetEntitlementSynchronization();
+        this.state.set('authentication_required');
+        return;
+      }
       this.result.set(result);
 
       switch (result.outcome) {
@@ -395,6 +477,9 @@ export class PaymentCallbackComponent implements OnInit {
 
       }
 
+      if (result.outcome === 'verified' || result.outcome === 'already_verified' || result.outcome === 'reversed') {
+        await this.synchronizeVerifiedPayment(result, uid);
+      }
     } catch (error) {
 
       if (!this.isCurrentRequest(generation)) {
@@ -406,6 +491,163 @@ export class PaymentCallbackComponent implements OnInit {
     }
 
   }
+
+
+readonly paymentConfirmed = computed(() => {
+
+  const payment = this.result();
+
+  return (
+    this.authService.isAuthenticated() &&
+    this.authService.userId() === this.verifiedCustomerUid() &&
+    (
+      payment?.outcome === 'verified' ||
+      payment?.outcome === 'already_verified'
+    )
+  );
+
+});
+
+
+readonly vipActivated = computed(() => {
+
+  return (
+    this.paymentConfirmed() &&
+    this.entitlementSyncStatus() === 'synced' &&
+    this.vipEntitlementService.hasVipAccess()
+  );
+
+});
+
+
+readonly canRetryEntitlementSync = computed(() => {
+
+  return (
+    (this.paymentEntitlementSyncService.canRetry() || this.entitlementSyncResult()?.status === 'error') &&
+    !this.entitlementSyncing() &&
+    this.authService.isAuthenticated() &&
+    this.authService.userId() === this.verifiedCustomerUid()
+  );
+
+});
+
+
+readonly entitlementSyncMessage = computed(() => {
+
+  if (this.entitlementSyncing()) {
+
+    return 'Synchronizing your current VIP access...';
+
+  }
+
+  if (this.vipActivated()) {
+
+    return 'Your VIP access is active.';
+
+  }
+
+  if (
+    this.entitlementSyncStatus() === 'synced' &&
+    !this.vipEntitlementService.hasVipAccess()
+  ) {
+
+    return 'Your VIP access is no longer active.';
+
+  }
+
+  return this.entitlementSyncResult()?.message ?? '';
+
+});
+
+
+
+private async synchronizeVerifiedPayment(
+  payment: PaymentVerificationData,
+  expectedUid: string
+): Promise<void> {
+
+  if (
+    this.destroyed ||
+    !this.authService.isAuthenticated() ||
+    this.authService.userId() !== expectedUid
+  ) {
+    return;
+  }
+
+  const version = ++this.entitlementRequestVersion;
+
+  this.entitlementSyncResult.set(null);
+
+  try {
+    const syncResult = await this.paymentEntitlementSyncService.synchronize(payment, expectedUid);
+    if (this.isCurrentEntitlementRequest(version, expectedUid) && syncResult.status !== 'cancelled') {
+      this.entitlementSyncResult.set(syncResult);
+    }
+  } catch {
+    if (this.isCurrentEntitlementRequest(version, expectedUid)) {
+      this.entitlementSyncResult.set({
+        reference: payment.reference, paymentOutcome: payment.outcome,
+        paymentConfirmed: payment.outcome === 'verified' || payment.outcome === 'already_verified',
+        status: 'error', active: false, expiresAt: null, remainingSeconds: 0,
+        message: 'VIP synchronization failed. Please retry without paying again.'
+      });
+    }
+  }
+
+}
+
+
+async retryEntitlementSynchronization(): Promise<void> {
+
+  if (
+    this.destroyed ||
+    !this.canRetryEntitlementSync()
+  ) {
+    return;
+  }
+
+  const uid = this.authService.userId();
+
+  if (
+    !uid ||
+    uid !== this.verifiedCustomerUid()
+  ) {
+    return;
+  }
+
+  const payment = this.result();
+  if (payment) await this.synchronizeVerifiedPayment(payment, uid);
+
+}
+
+
+private isCurrentEntitlementRequest(
+  version: number,
+  expectedUid: string
+): boolean {
+
+  return (
+    !this.destroyed &&
+    version === this.entitlementRequestVersion &&
+    this.authService.isAuthenticated() &&
+    this.authService.userId() === expectedUid
+  );
+
+}
+
+private resetEntitlementSynchronization(): void {
+
+  ++this.entitlementRequestVersion;
+
+  this.verifiedCustomerUid.set(null);
+
+  this.entitlementSyncResult.set(null);
+
+  this.paymentEntitlementSyncService.reset();
+
+}
+
+
 
 
   // ==========================================

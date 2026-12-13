@@ -43,6 +43,14 @@ import { AuthService } from
 import { UserProfileService } from
   '../../core/services/user-profile.service';
 
+  import { CommonModule } from '@angular/common';
+
+import { VipEntitlementService } from
+  '../../core/services/vip-entitlement.service';
+
+import { environment } from
+  '../../../environments/environment';
+
 
 @Component({
 
@@ -51,9 +59,11 @@ import { UserProfileService } from
   standalone: true,
 
   imports: [
+    CommonModule,
     RouterLink,
     ReactiveFormsModule,
     LucideAngularModule
+
   ],
 
   templateUrl: './account.component.html',
@@ -74,6 +84,8 @@ export class Account implements OnDestroy {
 
   private readonly fb =
     inject(FormBuilder);
+    private readonly vipEntitlementService =
+  inject(VipEntitlementService);
 
 
   // =============================================
@@ -173,6 +185,102 @@ export class Account implements OnDestroy {
     ) ?? false
 
   );
+
+
+
+// =============================================
+// VIP MEMBERSHIP CONFIGURATION
+// =============================================
+
+readonly price =
+environment.payment.vipPrice;
+
+readonly duration =
+environment.payment.durationHours;
+
+readonly checkoutEnabled =
+
+!environment.production &&
+
+environment.payment.sandboxEnabled &&
+
+environment.payment.mode === 'test';
+
+
+// =============================================
+// AUTHENTICATION INITIALIZATION
+// =============================================
+
+readonly authInitialized =
+this.authService.initialized;
+
+
+// =============================================
+// VIP ENTITLEMENT STATE
+// =============================================
+
+readonly entitlement =
+this.vipEntitlementService.entitlement;
+
+readonly entitlementLoading =
+this.vipEntitlementService.loading;
+
+readonly entitlementError =
+this.vipEntitlementService.error;
+
+readonly remainingTime =
+this.vipEntitlementService.formattedRemainingTime;
+
+readonly remainingSeconds =
+this.vipEntitlementService.remainingSeconds;
+
+readonly expiresAt =
+this.vipEntitlementService.expiresAt;
+
+readonly isExpired =
+this.vipEntitlementService.isExpired;
+
+
+// =============================================
+// VIP COMPUTED STATE
+// =============================================
+
+readonly hasVipAccess = computed(() =>
+
+this.authInitialized() &&
+
+this.authService.isAuthenticated() &&
+
+!this.entitlementLoading() &&
+
+!this.entitlementError() &&
+
+this.vipEntitlementService.hasVipAccess()
+
+);
+
+
+readonly progressPercentage = computed(() => {
+
+const totalSeconds =
+  this.duration * 3600;
+
+return Math.min(
+
+  100,
+
+  Math.max(
+
+    0,
+
+    (this.remainingSeconds() / totalSeconds) * 100
+
+  )
+
+);
+
+});
+
 
 
   // =============================================
@@ -368,6 +476,23 @@ export class Account implements OnDestroy {
     });
 
   }
+
+  // =============================================
+// RETRY VIP ENTITLEMENT
+// =============================================
+
+async retryEntitlement(): Promise<void> {
+
+  if (
+    !this.authService.isAuthenticated() ||
+    this.entitlementLoading()
+  ) {
+    return;
+  }
+
+  await this.vipEntitlementService.refresh();
+
+}
 
 
   // =============================================

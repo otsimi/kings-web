@@ -1,0 +1,340 @@
+
+import { Injectable, inject } from '@angular/core';
+
+import { environment } from '../../../environments/environment';
+
+import { AuthService } from './auth.service';
+
+import {
+  VipEntitlement,
+  VipPaymentMode
+} from './models/vip-entitlement.model';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class VipEntitlementApiService {
+
+  private readonly authService =
+    inject(AuthService);
+
+  private readonly requestTimeoutMs = 30_000;
+
+  private readonly endpoint =
+    `${environment.payment.apiBaseUrl.replace(/\/+$/, '')}/api/entitlements/vip`;
+
+  // ==========================================
+  // RETRIEVE VIP ENTITLEMENT
+  // ==========================================
+
+  async getVipEntitlement(
+    signal?: AbortSignal
+  ): Promise<VipEntitlement> {
+
+    const controller = new AbortController();
+
+    const abortRequest = () => controller.abort();
+
+    signal?.addEventListener(
+      'abort',
+      abortRequest,
+      { once: true }
+    );
+
+    if (signal?.aborted) {
+      controller.abort();
+    }
+
+    const timeout = setTimeout(
+      abortRequest,
+      this.requestTimeoutMs
+    );
+
+    try {
+
+      const expectedUid =
+        this.authService.userId();
+
+      if (!expectedUid) {
+        throw new Error(
+          'Authentication is required.'
+        );
+      }
+
+      const token =
+        await this.authService.getAuthToken(true);
+
+      if (
+        controller.signal.aborted ||
+        this.authService.userId() !== expectedUid
+      ) {
+        throw new Error(
+          'Authentication session changed.'
+        );
+      }
+
+      if (!token) {
+        throw new Error(
+          'Unable to authenticate your session.'
+        );
+      }
+
+      const response = await fetch(
+        this.endpoint,
+        {
+          method: 'GET',
+
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/json'
+          },
+
+          cache: 'no-store',
+
+          credentials: 'omit',
+
+          redirect: 'error',
+
+          signal: controller.signal
+        }
+      );
+
+      if (
+        response.status === 401 ||
+        response.status === 403
+      ) {
+        throw new Error(
+          'Your session could not be authenticated.'
+        );
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          'VIP access could not be verified.'
+        );
+      }
+
+      const payload: unknown =
+        await response.json();
+
+      const entitlement =
+        this.parseResponse(payload);
+
+      if (
+        controller.signal.aborted ||
+        this.authService.userId() !== expectedUid
+      ) {
+        throw new Error(
+          'Authentication session changed.'
+        );
+      }
+
+      return entitlement;
+
+    } finally {
+
+      clearTimeout(timeout);
+
+      signal?.removeEventListener(
+        'abort',
+        abortRequest
+      );
+
+    }
+
+  }
+
+  // ==========================================
+  // VALIDATE BACKEND RESPONSE
+  // ==========================================
+
+  private parseResponse(
+    payload: unknown
+  ): VipEntitlement {
+
+    if (
+      !this.isRecord(payload) ||
+      payload['success'] !== true ||
+      !this.isRecord(payload['data'])
+    ) {
+      throw new Error(
+        'Invalid VIP entitlement response.'
+      );
+    }
+
+    const data = payload['data'];
+
+    const active = data['active'];
+
+    const status = data['status'];
+
+    const productId = data['productId'];
+
+    const mode = data['mode'];
+
+    const expiresAt = data['expiresAt'];
+
+    const serverTime = data['serverTime'];
+
+    const remainingSeconds =
+      data['remainingSeconds'];
+
+    const durationHours =
+      data['durationHours'];
+
+    if (
+      typeof active !== 'boolean' ||
+
+      (
+        status !== 'active' &&
+        status !== 'inactive' &&
+        status !== 'expired'
+      ) ||
+
+      productId !== 'vip_purchase' ||
+
+      (
+        mode !== 'test' &&
+        mode !== 'live'
+      ) ||
+
+      typeof serverTime !== 'string' ||
+
+      !Number.isFinite(
+        Date.parse(serverTime)
+      ) ||
+
+      typeof remainingSeconds !== 'number' ||
+
+      !Number.isSafeInteger(remainingSeconds) ||
+
+      remainingSeconds < 0 ||
+
+      durationHours !== 24
+    ) {
+      throw new Error(
+        'Invalid VIP entitlement data.'
+      );
+    }
+
+    const expectedMode =
+      environment.payment.mode as VipPaymentMode;
+
+    if (mode !== expectedMode) {
+      throw new Error(
+        'VIP entitlement environment mismatch.'
+      );
+    }
+
+    // ==========================================
+    // VALIDATE ENTITLEMENT EXPIRY
+    // ==========================================
+
+    if (
+      expiresAt !== null &&
+      (
+        typeof expiresAt !== 'string' ||
+        !Number.isFinite(Date.parse(expiresAt))
+      )
+    ) {
+      throw new Error(
+        'Invalid VIP entitlement expiry.'
+      );
+    }
+
+    const serverTimestamp =
+      Date.parse(serverTime);
+
+    const expiryTimestamp =
+      typeof expiresAt === 'string'
+        ? Date.parse(expiresAt)
+        : null;
+
+    // ==========================================
+    // ACTIVE ENTITLEMENT
+    // ==========================================
+
+    if (
+      status === 'active' &&
+      (
+        !active ||
+        expiryTimestamp === null ||
+        expiryTimestamp <= serverTimestamp ||
+        remainingSeconds <= 0
+      )
+    ) {
+      throw new Error(
+        'Inconsistent active VIP entitlement.'
+      );
+    }
+
+    // ==========================================
+    // INACTIVE ENTITLEMENT
+    // ==========================================
+
+    if (
+      status === 'inactive' &&
+      (
+        active ||
+        expiresAt !== null ||
+        remainingSeconds !== 0
+      )
+    ) {
+      throw new Error(
+        'Inconsistent inactive VIP entitlement.'
+      );
+    }
+
+    // ==========================================
+    // EXPIRED ENTITLEMENT
+    // ==========================================
+
+    if (
+      status === 'expired' &&
+      (
+        active ||
+        expiryTimestamp === null ||
+        expiryTimestamp > serverTimestamp ||
+        remainingSeconds !== 0
+      )
+    ) {
+      throw new Error(
+        'Inconsistent expired VIP entitlement.'
+      );
+    }
+
+    return {
+
+      active,
+
+      status,
+
+      productId,
+
+      mode,
+
+      expiresAt,
+
+      serverTime,
+
+      remainingSeconds,
+
+      durationHours
+
+    };
+
+  }
+
+  private isRecord(
+    value: unknown
+  ): value is Record<string, unknown> {
+
+    return (
+      typeof value === 'object' &&
+      value !== null &&
+      !Array.isArray(value)
+    );
+
+  }
+
+}

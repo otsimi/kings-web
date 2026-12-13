@@ -94,4 +94,33 @@
       width: 40px;
     }
   }
+  // =============================================
+// VIP MEMBERSHIP INDICATOR
+// =============================================
+
+.vip-member {
+  position: relative;
+  color: #995600;
+  font-weight: 700;
+
+  lucide-icon {
+    color: #ea8800;
+  }
+}
+
+.vip-membership-dot {
+  position: absolute;
+  top: 5px;
+  left: calc(50% + 9px);
+
+  width: 8px;
+  height: 8px;
+
+  border: 1px solid #fff;
+  border-radius: 50%;
+
+  background: #16a34a;
+
+  pointer-events: none;
+}
   

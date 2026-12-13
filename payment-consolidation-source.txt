@@ -1,0 +1,2395 @@
+﻿
+// FILE: C:\Users\Administrator\Desktop\kings-predictions\src\app\core\services\payment-entitlement-sync.service.ts
+import {
+    computed,
+    effect,
+    inject,
+    Injectable,
+    signal
+  } from '@angular/core';
+  
+  import {
+    AuthService
+  } from './auth.service';
+  
+  import {
+    VipEntitlementService
+  } from './vip-entitlement.service';
+  
+  import {
+    PaymentVerificationData
+  } from './models/payment-verification.model';
+  
+  import {
+    PaymentEntitlementSyncContext,
+    PaymentEntitlementSyncResult,
+    PaymentEntitlementSyncStatus
+  } from './models/payment-entitlement-sync.model';
+  
+  
+  @Injectable({
+    providedIn: 'root'
+  })
+  export class PaymentEntitlementSyncService {
+  
+    private readonly authService =
+      inject(AuthService);
+  
+    private readonly vipEntitlementService =
+      inject(VipEntitlementService);
+  
+  
+    // ==========================================
+    // INTERNAL STATE
+    // ==========================================
+  
+    private readonly _status =
+      signal<PaymentEntitlementSyncStatus>('idle');
+  
+    private readonly _result =
+      signal<PaymentEntitlementSyncResult | null>(null);
+  
+    private readonly _error =
+      signal<string | null>(null);
+  
+    private readonly _context =
+      signal<PaymentEntitlementSyncContext | null>(null);
+  
+    private requestVersion = 0;
+  
+    private activeRequest:
+      Promise<PaymentEntitlementSyncResult> | null = null;
+  
+  
+    // ==========================================
+    // PUBLIC READONLY STATE
+    // ==========================================
+  
+    readonly status =
+      this._status.asReadonly();
+  
+    readonly result =
+      this._result.asReadonly();
+  
+    readonly error =
+      this._error.asReadonly();
+  
+  
+    // ==========================================
+    // COMPUTED STATE
+    // ==========================================
+  
+    readonly syncing = computed(() =>
+      this._status() === 'syncing'
+    );
+  
+    readonly synchronized = computed(() =>
+      this._status() === 'synced'
+    );
+  
+    readonly paymentConfirmed = computed(() =>
+      this._result()?.paymentConfirmed ??
+      this.isSuccessfulPayment(
+        this._context()?.payment
+      )
+    );
+  
+    readonly canRetry = computed(() => {
+  
+      const context = this._context();
+  
+      return (
+        this._status() === 'error' &&
+        context !== null &&
+        this.requiresSynchronization(
+          context.payment
+        ) &&
+        this.authService.isAuthenticated() &&
+        this.authService.userId() === context.uid
+      );
+  
+    });
+  
+  
+    // ==========================================
+    // AUTHENTICATION LIFECYCLE
+    // ==========================================
+  
+    constructor() {
+  
+      effect(() => {
+  
+        const uid =
+          this.authService.userId();
+  
+        const authenticated =
+          this.authService.isAuthenticated();
+  
+        const context =
+          this._context();
+  
+        if (
+          context &&
+          (
+            !authenticated ||
+            uid !== context.uid
+          )
+        ) {
+  
+          this.reset();
+  
+        }
+  
+      }, {
+        allowSignalWrites: true
+      });
+  
+    }
+  
+  
+    // ==========================================
+    // SYNCHRONIZE VERIFIED PAYMENT
+    // ==========================================
+  
+    synchronize(
+      payment: PaymentVerificationData,
+      expectedUid: string
+    ): Promise<PaymentEntitlementSyncResult> {
+  
+      if (!this.isCurrentCustomer(expectedUid)) {
+  
+        return Promise.resolve(
+          this.createResult(
+            payment,
+            'cancelled',
+            'Your authentication session has changed.'
+          )
+        );
+  
+      }
+  
+      const existingContext =
+        this._context();
+  
+      // Reuse an existing request for the same
+      // customer and transaction reference.
+  
+      if (
+        this.activeRequest &&
+        this.syncing() &&
+        existingContext?.uid === expectedUid &&
+        existingContext.payment.reference ===
+          payment.reference &&
+        existingContext.payment.outcome ===
+          payment.outcome
+      ) {
+  
+        return this.activeRequest;
+  
+      }
+  
+      const version = ++this.requestVersion;
+  
+      this.activeRequest = null;
+  
+      this._error.set(null);
+  
+      this._result.set(null);
+  
+      this._context.set({
+        uid: expectedUid,
+        payment
+      });
+  
+  
+      // Pending, failed and abandoned payments
+      // must not initiate VIP synchronization.
+  
+      if (!this.requiresSynchronization(payment)) {
+  
+        const result = this.createResult(
+          payment,
+          'not_required',
+          'This payment does not require VIP synchronization.'
+        );
+  
+        this._status.set('not_required');
+  
+        this._result.set(result);
+  
+        return Promise.resolve(result);
+  
+      }
+  
+      this._status.set('syncing');
+  
+      const request = Promise.resolve().then(() =>
+        this.executeSynchronization(
+          payment,
+          expectedUid,
+          version
+        )
+      );
+  
+      this.activeRequest = request;
+  
+      return request;
+  
+    }
+  
+  
+    // ==========================================
+    // EXECUTE SYNCHRONIZATION
+    // ==========================================
+  
+    private async executeSynchronization(
+      payment: PaymentVerificationData,
+      uid: string,
+      version: number
+    ): Promise<PaymentEntitlementSyncResult> {
+  
+      try {
+  
+        if (!this.isCurrentRequest(uid, version)) {
+  
+          return this.createCancelledResult(payment);
+  
+        }
+  
+        // Retrieve authoritative entitlement.
+        // Never grant access using payment data.
+  
+        await this.vipEntitlementService.refresh();
+  
+        if (!this.isCurrentRequest(uid, version)) {
+  
+          return this.createCancelledResult(payment);
+  
+        }
+  
+        // The reactive service may handle errors
+        // internally instead of throwing them.
+  
+        const entitlementError =
+          this.vipEntitlementService.error();
+  
+        const entitlement =
+          this.vipEntitlementService.entitlement();
+  
+        if (
+          entitlementError ||
+          this.vipEntitlementService.loading() ||
+          !entitlement
+        ) {
+  
+          return this.handleSyncError(payment);
+  
+        }
+  
+        let result: PaymentEntitlementSyncResult;
+  
+        if (
+          this.vipEntitlementService.hasVipAccess()
+        ) {
+  
+          result = this.createResult(
+            payment,
+            'synced',
+            'Your current VIP access has been synchronized.',
+            true,
+            entitlement.expiresAt,
+            this.vipEntitlementService.remainingSeconds()
+          );
+  
+        } else if (
+          this.vipEntitlementService.isExpired()
+        ) {
+  
+          result = this.createResult(
+            payment,
+            'expired',
+            'Your current VIP entitlement has expired.',
+            false,
+            entitlement.expiresAt
+          );
+  
+        } else {
+  
+          result = this.createResult(
+            payment,
+            'inactive',
+            'No active VIP entitlement was found for your account.'
+          );
+  
+        }
+  
+        this._status.set(result.status);
+  
+        this._result.set(result);
+  
+        this._error.set(null);
+  
+        return result;
+  
+      } catch {
+  
+        if (!this.isCurrentRequest(uid, version)) {
+  
+          return this.createCancelledResult(payment);
+  
+        }
+  
+        return this.handleSyncError(payment);
+  
+      } finally {
+  
+        if (version === this.requestVersion) {
+  
+          this.activeRequest = null;
+  
+        }
+  
+      }
+  
+    }
+  
+  
+    // ==========================================
+    // RETRY SYNCHRONIZATION
+    // ==========================================
+  
+    retry():
+      Promise<PaymentEntitlementSyncResult | null> {
+  
+      const context =
+        this._context();
+  
+      if (
+        !context ||
+        !this.canRetry()
+      ) {
+  
+        return Promise.resolve(null);
+  
+      }
+  
+      return this.synchronize(
+        context.payment,
+        context.uid
+      );
+  
+    }
+  
+  
+    // ==========================================
+    // HANDLE SYNCHRONIZATION FAILURE
+    // ==========================================
+  
+    private handleSyncError(
+      payment: PaymentVerificationData
+    ): PaymentEntitlementSyncResult {
+  
+      const message =
+        this.isSuccessfulPayment(payment)
+          ? 'Your payment was confirmed, but VIP access could not be synchronized. Please retry synchronization. No additional payment is required.'
+          : 'Your current VIP access could not be synchronized. Please retry.';
+  
+      const result = this.createResult(
+        payment,
+        'error',
+        message
+      );
+  
+      this._status.set('error');
+  
+      this._error.set(message);
+  
+      this._result.set(result);
+  
+      return result;
+  
+    }
+  
+  
+    // ==========================================
+    // PAYMENT OUTCOME VALIDATION
+    // ==========================================
+  
+    private isSuccessfulPayment(
+      payment?: PaymentVerificationData
+    ): boolean {
+  
+      return (
+        payment?.outcome === 'verified' ||
+        payment?.outcome === 'already_verified'
+      );
+  
+    }
+  
+  
+    private requiresSynchronization(
+      payment: PaymentVerificationData
+    ): boolean {
+  
+      return (
+        this.isSuccessfulPayment(payment) ||
+        payment.outcome === 'reversed'
+      );
+  
+    }
+  
+  
+    // ==========================================
+    // CUSTOMER AND REQUEST ISOLATION
+    // ==========================================
+  
+    private isCurrentCustomer(
+      uid: string
+    ): boolean {
+  
+      return (
+        !!uid &&
+        this.authService.isAuthenticated() &&
+        this.authService.userId() === uid
+      );
+  
+    }
+  
+  
+    private isCurrentRequest(
+      uid: string,
+      version: number
+    ): boolean {
+  
+      return (
+        version === this.requestVersion &&
+        this.isCurrentCustomer(uid)
+      );
+  
+    }
+  
+  
+    // ==========================================
+    // RESULT FACTORY
+    // ==========================================
+  
+    private createResult(
+      payment: PaymentVerificationData,
+      status: PaymentEntitlementSyncStatus,
+      message: string,
+      active = false,
+      expiresAt: string | null = null,
+      remainingSeconds = 0
+    ): PaymentEntitlementSyncResult {
+  
+      return {
+  
+        reference: payment.reference,
+  
+        paymentOutcome: payment.outcome,
+  
+        paymentConfirmed:
+          this.isSuccessfulPayment(payment),
+  
+        status,
+  
+        active,
+  
+        expiresAt,
+  
+        remainingSeconds,
+  
+        message
+  
+      };
+  
+    }
+  
+  
+    private createCancelledResult(
+      payment: PaymentVerificationData
+    ): PaymentEntitlementSyncResult {
+  
+      return this.createResult(
+        payment,
+        'cancelled',
+        'The synchronization request is no longer current.'
+      );
+  
+    }
+  
+  
+    // ==========================================
+    // RESET SYNCHRONIZATION STATE
+    // ==========================================
+  
+    reset(): void {
+  
+      ++this.requestVersion;
+  
+      this.activeRequest = null;
+  
+      this._context.set(null);
+  
+      this._status.set('idle');
+  
+      this._result.set(null);
+  
+      this._error.set(null);
+  
+    }
+  
+  }
+  
+
+// FILE: C:\Users\Administrator\Desktop\kings-predictions\src\app\core\services\payment-sandbox.service.ts
+import {
+    Injectable,
+    inject
+  } from '@angular/core';
+  
+  import {
+    AuthService
+  } from './auth.service';
+  
+  import {
+    environment
+  } from '../../../environments/environment';
+  
+  import type {
+  
+    SandboxPaymentMethod,
+  
+    SandboxPaymentRequest,
+  
+    SandboxPaymentResponse,
+  
+    SandboxPaymentResult
+  
+  } from './models/payment-sandbox.model';
+  
+  
+  @Injectable({
+    providedIn: 'root'
+  })
+  export class PaymentSandboxService {
+  
+    private readonly authService =
+      inject(AuthService);
+  
+    private readonly config =
+      environment.payment;
+  
+  
+    // ===========================================
+    // INITIALIZE TEST PAYMENT
+    // ===========================================
+  
+    async initializeTestPayment(
+  
+      paymentMethod: SandboxPaymentMethod
+  
+    ): Promise<SandboxPaymentResult> {
+  
+      if (
+        environment.production ||
+        !this.config.sandboxEnabled ||
+        this.config.mode !== 'test'
+      ) {
+  
+        throw new Error(
+          'Payment sandbox is disabled.'
+        );
+  
+      }
+  
+      if (
+        paymentMethod !== 'card' &&
+        paymentMethod !== 'mpesa'
+      ) {
+  
+        throw new Error(
+          'Unsupported payment method.'
+        );
+  
+      }
+  
+      const token =
+        await this.authService.getAuthToken(true);
+  
+      const request: SandboxPaymentRequest = {
+  
+        paymentMethod
+  
+      };
+  
+      const baseUrl =
+        this.config.apiBaseUrl.replace(/\/+$/, '');
+  
+      const response = await fetch(
+  
+        `${baseUrl}/api/payments/initialize`,
+  
+        {
+  
+          method: 'POST',
+  
+          headers: {
+  
+            'Content-Type': 'application/json',
+  
+            'Accept': 'application/json',
+  
+            'Authorization': `Bearer ${token}`
+  
+          },
+  
+          body: JSON.stringify(request),
+  
+          redirect: 'error',
+  
+          cache: 'no-store',
+  
+          signal: AbortSignal.timeout(60000)
+  
+        }
+  
+      );
+  
+      console.info(
+  
+        '[Payment Sandbox] HTTP status:',
+  
+        response.status
+  
+      );
+  
+      let result: SandboxPaymentResponse;
+  
+      try {
+  
+        result = await response.json();
+  
+      } catch {
+  
+        throw new Error(
+          'Invalid response from payment server.'
+        );
+  
+      }
+  
+      if (
+        !response.ok ||
+        result.success !== true ||
+        !result.data
+      ) {
+  
+        const code =
+          result.error?.code ??
+          'PAYMENT_INITIALIZATION_FAILED';
+  
+        console.error(
+          '[Payment Sandbox] Error:',
+          code
+        );
+  
+        throw new Error(
+  
+          result.error?.message ??
+          'Unable to initialize payment.'
+  
+        );
+  
+      }
+  
+      this.validatePaymentResponse(
+        result.data
+      );
+  
+      return result.data;
+  
+    }
+  
+  
+    // ===========================================
+    // VALIDATE BACKEND RESPONSE
+    // ===========================================
+  
+    private validatePaymentResponse(
+  
+      payment: SandboxPaymentResult
+  
+    ): void {
+  
+      if (
+  
+        typeof payment.reference !== 'string' ||
+  
+        !/^KINGS-VIP-[a-zA-Z0-9-]{1,100}$/
+          .test(payment.reference) ||
+  
+        payment.currency !== 'KES' ||
+  
+        payment.amountMinor !==
+          this.config.vipAmountMinor
+  
+      ) {
+  
+        throw new Error(
+          'Invalid payment response.'
+        );
+  
+      }
+  
+      this.validateCheckoutUrl(
+        payment.authorizationUrl
+      );
+  
+    }
+  
+  
+    // ===========================================
+    // VALIDATE PAYSTACK CHECKOUT URL
+    // ===========================================
+  
+    private validateCheckoutUrl(
+      value: string
+    ): URL {
+  
+      const url = new URL(value);
+  
+      if (
+  
+        url.protocol !== 'https:' ||
+  
+        url.hostname !== 'checkout.paystack.com' ||
+  
+        url.username ||
+  
+        url.password ||
+  
+        url.port
+  
+      ) {
+  
+        throw new Error(
+          'Invalid payment checkout URL.'
+        );
+  
+      }
+  
+      return url;
+  
+    }
+  
+  
+    // ===========================================
+    // OPEN SECURE PAYSTACK CHECKOUT
+    // ===========================================
+  
+    openCheckout(
+      authorizationUrl: string
+    ): void {
+  
+      const url =
+        this.validateCheckoutUrl(
+          authorizationUrl
+        );
+  
+      window.location.assign(url.href);
+  
+    }
+  
+  }
+  
+
+// FILE: C:\Users\Administrator\Desktop\kings-predictions\src\app\core\services\payment-verification.service.ts
+import { inject, Injectable } from '@angular/core';
+
+import { environment } from '../../../environments/environment';
+
+import { AuthService } from './auth.service';
+
+import {
+  PAYMENT_REFERENCE_PATTERN,
+  PaymentVerificationData,
+  PaymentVerificationError,
+  PaymentVerificationOutcome,
+  PaymentVerificationRequest
+} from './models/payment-verification.model';
+
+
+@Injectable({
+  providedIn: 'root'
+})
+export class PaymentVerificationService {
+
+  private readonly authService = inject(AuthService);
+
+  private readonly paymentConfig = environment.payment;
+
+  private readonly requestTimeout = 60000;
+
+  private readonly validOutcomes =
+    new Set<PaymentVerificationOutcome>([
+      'verified',
+      'already_verified',
+      'pending',
+      'failed',
+      'abandoned',
+      'reversed'
+    ]);
+
+
+  // ==========================================
+  // VERIFY PAYMENT
+  // ==========================================
+
+  async verifyPayment(
+    reference: string
+  ): Promise<PaymentVerificationData> {
+
+    this.validateConfiguration();
+
+    this.validateReference(reference);
+
+    await this.authService.waitUntilReady();
+
+    const originalUid = this.authService.userId();
+
+    if (
+      !this.authService.isAuthenticated() ||
+      !originalUid
+    ) {
+      throw new PaymentVerificationError(
+        'Please sign in to verify your payment.',
+        'AUTHENTICATION_REQUIRED',
+        401
+      );
+    }
+
+    let token: string | null;
+
+    try {
+
+      token = await this.authService.getAuthToken(true);
+
+    } catch {
+
+      throw new PaymentVerificationError(
+        'Your session could not be authenticated. Please sign in again.',
+        'AUTHENTICATION_REQUIRED',
+        401
+      );
+
+    }
+
+    if (
+      !token ||
+      this.authService.userId() !== originalUid
+    ) {
+      throw new PaymentVerificationError(
+        'Please sign in to continue.',
+        'AUTHENTICATION_REQUIRED',
+        401
+      );
+    }
+
+    const requestBody: PaymentVerificationRequest = {
+      reference
+    };
+
+    const endpoint =
+      `${this.paymentConfig.apiBaseUrl.replace(/\/+$/, '')}` +
+      '/api/payments/verify';
+
+    let response: Response;
+
+    try {
+
+      response = await fetch(endpoint, {
+
+        method: 'POST',
+
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/json'
+        },
+
+        body: JSON.stringify(requestBody),
+
+        cache: 'no-store',
+
+        credentials: 'omit',
+
+        redirect: 'error',
+
+        signal: AbortSignal.timeout(
+          this.requestTimeout
+        )
+
+      });
+
+    } catch {
+
+      throw new PaymentVerificationError(
+        'We could not reach the payment verification service. Please retry.',
+        'NETWORK_ERROR'
+      );
+
+    }
+
+    let payload: unknown;
+
+    try {
+
+      payload = await response.json();
+
+    } catch {
+
+      throw new PaymentVerificationError(
+        'The payment service returned an invalid response.',
+        'INVALID_SERVER_RESPONSE',
+        response.status
+      );
+
+    }
+
+    if (
+      this.authService.userId() !== originalUid ||
+      !this.authService.isAuthenticated()
+    ) {
+      throw new PaymentVerificationError(
+        'Your authentication session has changed.',
+        'AUTHENTICATION_REQUIRED',
+        401
+      );
+    }
+
+    if (!response.ok) {
+
+      throw this.createResponseError(
+        payload,
+        response.status
+      );
+
+    }
+
+    if (
+      !this.isRecord(payload) ||
+      payload['success'] !== true
+    ) {
+      throw new PaymentVerificationError(
+        'The payment verification response is invalid.',
+        'INVALID_SERVER_RESPONSE',
+        response.status
+      );
+    }
+
+    return this.validateVerificationData(
+      payload['data'],
+      reference
+    );
+
+  }
+
+
+  // ==========================================
+  // VALIDATE SANDBOX CONFIGURATION
+  // ==========================================
+
+  private validateConfiguration(): void {
+
+    if (
+      !this.paymentConfig.sandboxEnabled ||
+      this.paymentConfig.mode !== 'test'
+    ) {
+      throw new PaymentVerificationError(
+        'Payment verification is currently unavailable.',
+        'PAYMENT_VERIFICATION_DISABLED',
+        503
+      );
+    }
+
+    let url: URL;
+
+    try {
+
+      url = new URL(
+        this.paymentConfig.apiBaseUrl
+      );
+
+    } catch {
+
+      throw new PaymentVerificationError(
+        'Payment service configuration is invalid.',
+        'PAYMENT_CONFIGURATION_ERROR',
+        503
+      );
+
+    }
+
+    const isLocalhost =
+      url.hostname === 'localhost' ||
+      url.hostname === '127.0.0.1';
+
+    const validProtocol =
+      url.protocol === 'https:' ||
+      (
+        url.protocol === 'http:' &&
+        isLocalhost
+      );
+
+    if (
+      !validProtocol ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash ||
+      url.pathname !== '/'
+    ) {
+      throw new PaymentVerificationError(
+        'Payment service configuration is invalid.',
+        'PAYMENT_CONFIGURATION_ERROR',
+        503
+      );
+    }
+
+  }
+
+
+  // ==========================================
+  // VALIDATE TRANSACTION REFERENCE
+  // ==========================================
+
+  private validateReference(
+    reference: string
+  ): void {
+
+    if (
+      typeof reference !== 'string' ||
+      !PAYMENT_REFERENCE_PATTERN.test(reference)
+    ) {
+      throw new PaymentVerificationError(
+        'The payment reference is invalid.',
+        'INVALID_PAYMENT_REFERENCE',
+        400
+      );
+    }
+
+  }
+
+
+  // ==========================================
+  // VALIDATE BACKEND RESPONSE
+  // ==========================================
+
+  private validateVerificationData(
+    value: unknown,
+    expectedReference: string
+  ): PaymentVerificationData {
+
+    if (!this.isRecord(value)) {
+      throw this.invalidResponse();
+    }
+
+    const outcome = value['outcome'];
+
+    if (
+      typeof outcome !== 'string' ||
+      !this.validOutcomes.has(
+        outcome as PaymentVerificationOutcome
+      )
+    ) {
+      throw this.invalidResponse();
+    }
+
+    if (
+      value['reference'] !== expectedReference ||
+      value['mode'] !== this.paymentConfig.mode ||
+      value['currency'] !== this.paymentConfig.currency ||
+      value['amountMinor'] !== this.paymentConfig.vipAmountMinor
+    ) {
+      throw this.invalidResponse();
+    }
+
+    if (
+      value['paymentMethod'] !== 'card' &&
+      value['paymentMethod'] !== 'mpesa'
+    ) {
+      throw this.invalidResponse();
+    }
+
+    const paidAt = value['paidAt'];
+
+    const verifiedAt = value['verifiedAt'];
+
+    if (
+      !this.isNullableTimestamp(paidAt) ||
+      !this.isNullableTimestamp(verifiedAt)
+    ) {
+      throw this.invalidResponse();
+    }
+
+    const isSuccessful =
+      outcome === 'verified' ||
+      outcome === 'already_verified';
+
+    if (
+      isSuccessful &&
+      (
+        paidAt === null ||
+        verifiedAt === null
+      )
+    ) {
+      throw this.invalidResponse();
+    }
+
+    return {
+      reference: expectedReference,
+      outcome: outcome as PaymentVerificationOutcome,
+      amountMinor: value['amountMinor'] as number,
+      currency: 'KES',
+      paymentMethod: value['paymentMethod'],
+      mode: 'test',
+      paidAt,
+      verifiedAt
+    };
+
+  }
+
+
+  // ==========================================
+  // SAFE BACKEND ERROR MAPPING
+  // ==========================================
+
+  private createResponseError(
+    payload: unknown,
+    status: number
+  ): PaymentVerificationError {
+
+    let code = 'PAYMENT_VERIFICATION_FAILED';
+
+    if (
+      this.isRecord(payload) &&
+      this.isRecord(payload['error']) &&
+      typeof payload['error']['code'] === 'string'
+    ) {
+      code = payload['error']['code'];
+    }
+
+    if (status === 401) {
+      return new PaymentVerificationError(
+        'Please sign in again to verify your payment.',
+        'AUTHENTICATION_REQUIRED',
+        status
+      );
+    }
+
+    if (status === 404) {
+      return new PaymentVerificationError(
+        'This payment could not be found for your account.',
+        'PAYMENT_NOT_FOUND',
+        status
+      );
+    }
+
+    if (status === 409) {
+      return new PaymentVerificationError(
+        'This payment requires further review. Please contact support before paying again.',
+        code,
+        status
+      );
+    }
+
+    if (status === 429) {
+      return new PaymentVerificationError(
+        'Too many verification requests. Please wait before retrying.',
+        code,
+        status
+      );
+    }
+
+    if (status >= 500) {
+      return new PaymentVerificationError(
+        'Payment confirmation is temporarily unavailable. Please retry verification.',
+        code,
+        status
+      );
+    }
+
+    return new PaymentVerificationError(
+      'Your payment could not be verified. Please check your payment reference.',
+      code,
+      status
+    );
+
+  }
+
+
+  private isRecord(
+    value: unknown
+  ): value is Record<string, unknown> {
+
+    return (
+      typeof value === 'object' &&
+      value !== null &&
+      !Array.isArray(value)
+    );
+
+  }
+
+
+  private isNullableTimestamp(
+    value: unknown
+  ): value is string | null {
+
+    return (
+      value === null ||
+      (
+        typeof value === 'string' &&
+        Number.isFinite(Date.parse(value))
+      )
+    );
+
+  }
+
+
+  private invalidResponse(): PaymentVerificationError {
+
+    return new PaymentVerificationError(
+      'The payment service returned unexpected transaction information.',
+      'INVALID_SERVER_RESPONSE',
+      502
+    );
+
+  }
+
+}
+
+// FILE: C:\Users\Administrator\Desktop\kings-predictions\src\app\core\services\models\payment-entitlement-sync.model.ts
+import {
+    PaymentVerificationData
+  } from './payment-verification.model';
+  
+  
+  // ==========================================
+  // ENTITLEMENT SYNCHRONIZATION STATUS
+  // ==========================================
+  
+  export type PaymentEntitlementSyncStatus =
+    | 'idle'
+    | 'syncing'
+    | 'synced'
+    | 'inactive'
+    | 'expired'
+    | 'error'
+    | 'cancelled'
+    | 'not_required';
+  
+  
+  // ==========================================
+  // SYNCHRONIZATION RESULT
+  // ==========================================
+  
+  export interface PaymentEntitlementSyncResult {
+  
+    reference: string;
+  
+    paymentOutcome:
+      PaymentVerificationData['outcome'];
+  
+    paymentConfirmed: boolean;
+  
+    status: PaymentEntitlementSyncStatus;
+  
+    active: boolean;
+  
+    expiresAt: string | null;
+  
+    remainingSeconds: number;
+  
+    message: string;
+  
+  }
+  
+  
+  // ==========================================
+  // SYNCHRONIZATION CONTEXT
+  // ==========================================
+  
+  export interface PaymentEntitlementSyncContext {
+  
+    uid: string;
+  
+    payment: PaymentVerificationData;
+  
+  }
+  
+
+// FILE: C:\Users\Administrator\Desktop\kings-predictions\src\app\core\services\models\payment-sandbox.model.ts
+export type SandboxPaymentMethod =
+  'card' | 'mpesa';
+
+export type SandboxPaymentCurrency =
+  'KES';
+
+export interface SandboxPaymentRequest {
+
+  paymentMethod: SandboxPaymentMethod;
+
+}
+
+export interface SandboxPaymentResult {
+
+  reference: string;
+
+  authorizationUrl: string;
+
+  amountMinor: number;
+
+  currency: SandboxPaymentCurrency;
+
+}
+
+export interface SandboxPaymentResponse {
+
+  success: boolean;
+
+  data?: SandboxPaymentResult;
+
+  error?: {
+
+    code: string;
+
+    message: string;
+
+  };
+
+}
+
+// FILE: C:\Users\Administrator\Desktop\kings-predictions\src\app\core\services\models\payment-verification.model.ts
+export type PaymentVerificationOutcome =
+  | 'verified'
+  | 'already_verified'
+  | 'pending'
+  | 'failed'
+  | 'abandoned'
+  | 'reversed';
+
+export type PaymentMethod =
+  | 'card'
+  | 'mpesa';
+
+export type PaymentMode =
+  | 'test'
+  | 'live';
+
+export interface PaymentVerificationRequest {
+  reference: string;
+}
+
+export interface PaymentVerificationData {
+  reference: string;
+  outcome: PaymentVerificationOutcome;
+  amountMinor: number;
+  currency: 'KES';
+  paymentMethod: PaymentMethod;
+  mode: PaymentMode;
+  paidAt: string | null;
+  verifiedAt: string | null;
+}
+
+export interface PaymentVerificationSuccessResponse {
+  success: true;
+  data: PaymentVerificationData;
+}
+
+export interface PaymentVerificationErrorResponse {
+  success: false;
+  error: {
+    code: string;
+    message: string;
+  };
+}
+
+export type PaymentVerificationResponse =
+  | PaymentVerificationSuccessResponse
+  | PaymentVerificationErrorResponse;
+
+export type PaymentCallbackState =
+  | 'initializing'
+  | 'verifying'
+  | 'success'
+  | 'pending'
+  | 'failed'
+  | 'abandoned'
+  | 'reversed'
+  | 'authentication_required'
+  | 'invalid_reference'
+  | 'unavailable'
+  | 'error';
+
+export class PaymentVerificationError extends Error {
+
+  constructor(
+    message: string,
+    public readonly code: string,
+    public readonly status: number = 0
+  ) {
+    super(message);
+    this.name = 'PaymentVerificationError';
+  }
+
+}
+
+export const PAYMENT_REFERENCE_PATTERN =
+  /^KINGS-VIP-[A-Za-z0-9-]{1,100}$/;
+
+// FILE: C:\Users\Administrator\Desktop\kings-predictions\src\app\pages\payment-callback\payment-callback.component.ts
+import {
+  Component,
+  computed,
+  effect,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal
+} from '@angular/core';
+
+import { AuthService } from '../../core/services/auth.service';
+
+import { CommonModule } from '@angular/common';
+
+import {
+  ActivatedRoute,
+  Router,
+  RouterLink
+} from '@angular/router';
+
+import {
+  takeUntilDestroyed
+} from '@angular/core/rxjs-interop';
+
+import {
+  PaymentVerificationService
+} from '../../core/services/payment-verification.service';
+
+import {
+  PAYMENT_REFERENCE_PATTERN,
+  PaymentCallbackState,
+  PaymentVerificationData,
+  PaymentVerificationError
+} from '../../core/services/models/payment-verification.model';
+
+import {
+  environment
+} from '../../../environments/environment';
+
+import {
+  PaymentEntitlementSyncService
+} from '../../core/services/payment-entitlement-sync.service';
+
+import {
+  VipEntitlementService
+} from '../../core/services/vip-entitlement.service';
+
+import {
+  PaymentEntitlementSyncResult
+} from '../../core/services/models/payment-entitlement-sync.model';
+
+
+@Component({
+  selector: 'app-payment-callback',
+  standalone: true,
+  imports: [
+    CommonModule,
+    RouterLink
+  ],
+  templateUrl: './payment-callback.component.html',
+  styleUrl: './payment-callback.component.scss'
+})
+export class PaymentCallbackComponent implements OnInit {
+
+  private readonly authService = inject(AuthService);
+
+  private readonly route = inject(ActivatedRoute);
+
+  private readonly router = inject(Router);
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly verificationService =
+    inject(PaymentVerificationService);
+
+  private readonly config = environment.payment;
+
+  private requestGeneration = 0;
+
+  private destroyed = false;
+
+  private retryTimer:
+    ReturnType<typeof setInterval> | undefined;
+
+
+  // ==========================================
+  // COMPONENT STATE
+  // ==========================================
+
+  readonly state =
+    signal<PaymentCallbackState>('initializing');
+
+  readonly reference =
+    signal<string>('');
+
+  readonly result =
+    signal<PaymentVerificationData | null>(null);
+
+  readonly errorMessage =
+    signal<string>('');
+
+  readonly retryCountdown =
+    signal<number>(0);
+
+  readonly sandboxEnabled =
+    this.config.sandboxEnabled;
+
+
+  // ==========================================
+  // COMPUTED STATE
+  // ==========================================
+
+  readonly isBusy = computed(() =>
+
+    this.state() === 'initializing' ||
+    this.state() === 'verifying'
+
+  );
+
+  readonly isSuccessful = computed(() =>
+
+    this.state() === 'success' && this.paymentConfirmed()
+
+  );
+
+  readonly canRetry = computed(() =>
+
+    (
+      this.state() === 'pending' ||
+      this.state() === 'error' ||
+      this.state() === 'unavailable'
+    ) &&
+    PAYMENT_REFERENCE_PATTERN.test(
+      this.reference()
+    ) &&
+    this.retryCountdown() === 0 &&
+    this.sandboxEnabled
+
+  );
+
+  readonly amount = computed(() =>
+
+    (
+      this.result()?.amountMinor ??
+      this.config.vipAmountMinor
+    ) / 100
+
+  );
+
+  readonly paymentMethod = computed(() => {
+
+    const method = this.result()?.paymentMethod;
+
+    if (method === 'card') {
+      return 'Card';
+    }
+
+    if (method === 'mpesa') {
+      return 'M-Pesa';
+    }
+
+    return 'Not confirmed';
+
+  });
+private readonly paymentEntitlementSyncService =inject(PaymentEntitlementSyncService);
+
+private readonly vipEntitlementService =inject(VipEntitlementService);
+
+
+
+  readonly isDuplicateVerification = computed(() =>
+
+    this.result()?.outcome === 'already_verified'
+
+  );
+
+
+  // ==========================================
+  // PAGE TITLES
+  // ==========================================
+
+  readonly title = computed(() => {
+
+    switch (this.state()) {
+
+      case 'initializing':
+        return 'Preparing verification';
+
+      case 'verifying':
+        return 'Verifying your payment';
+
+      case 'success':
+        return 'Payment successful';
+
+      case 'pending':
+        return 'Payment pending';
+
+      case 'failed':
+        return 'Payment failed';
+
+      case 'abandoned':
+        return 'Payment not completed';
+
+      case 'reversed':
+        return 'Payment reversed';
+
+      case 'authentication_required':
+        return 'Sign in required';
+
+      case 'invalid_reference':
+        return 'Invalid payment reference';
+
+      case 'unavailable':
+        return 'Verification unavailable';
+
+      default:
+        return 'Unable to verify payment';
+
+    }
+
+  });
+
+
+  readonly description = computed(() => {
+
+    switch (this.state()) {
+
+      case 'initializing':
+        return 'Preparing your secure payment confirmation.';
+
+      case 'verifying':
+        return 'We are securely confirming your transaction. Please wait.';
+
+      case 'success':
+        return this.isDuplicateVerification()
+          ? 'This payment has already been successfully processed.'
+          : 'Your VIP payment has been successfully confirmed.';
+
+      case 'pending':
+        return 'Your payment is awaiting confirmation. You can safely retry verification.';
+
+      case 'failed':
+        return 'The payment provider reported an unsuccessful transaction.';
+
+      case 'abandoned':
+        return 'The payment provider reported that checkout was not completed.';
+
+      case 'reversed':
+        return 'This transaction has been reversed. Please contact support for assistance.';
+
+      case 'authentication_required':
+        return 'Sign in using the account that initiated this payment.';
+
+      case 'invalid_reference':
+        return 'The payment reference is missing or invalid.';
+
+      case 'unavailable':
+        return this.errorMessage() ||
+          'Payment verification is temporarily unavailable.';
+
+      default:
+        return this.errorMessage() ||
+          'We could not confirm your transaction.';
+
+    }
+
+  });
+
+
+  private entitlementRequestVersion = 0;
+
+
+  
+  private readonly verifiedCustomerUid = signal<string | null>(null);
+  
+  readonly entitlementSyncResult =
+    signal<PaymentEntitlementSyncResult | null>(null);
+  
+  readonly entitlementSyncStatus =
+    this.paymentEntitlementSyncService.status;
+  
+  readonly entitlementSyncError =
+    this.paymentEntitlementSyncService.error;
+  
+  readonly entitlementSyncing =
+    this.paymentEntitlementSyncService.syncing;
+  
+  readonly vipRemainingSeconds =
+    this.vipEntitlementService.remainingSeconds;
+  
+  readonly vipRemainingTime =
+    this.vipEntitlementService.formattedRemainingTime;
+  
+  readonly vipExpiresAt =
+    this.vipEntitlementService.expiresAt;
+  
+
+  // ==========================================
+  // COMPONENT LIFECYCLE
+  // ==========================================
+
+  constructor() {
+    effect(() => {
+      const uid = this.verifiedCustomerUid();
+      if (uid && (!this.authService.isAuthenticated() ||
+          this.authService.userId() !== uid)) {
+        ++this.requestGeneration;
+        this.resetEntitlementSynchronization();
+        this.clearRetryTimer();
+        this.retryCountdown.set(0);
+        this.result.set(null);
+        this.state.set('authentication_required');
+      }
+    }, { allowSignalWrites: true });
+  }
+
+  ngOnInit(): void {
+
+    this.destroyRef.onDestroy(() => {
+
+      this.destroyed = true;
+      this.resetEntitlementSynchronization();
+
+      this.requestGeneration++;
+
+      this.clearRetryTimer();
+
+    });
+
+    this.route.queryParamMap
+      .pipe(
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(params => {
+
+        this.requestGeneration++;
+        this.resetEntitlementSynchronization();
+
+        this.clearRetryTimer();
+
+        this.retryCountdown.set(0);
+
+        this.result.set(null);
+
+        this.reference.set('');
+
+        this.errorMessage.set('');
+
+        const references =
+          params.getAll('reference');
+
+        const trxrefs =
+          params.getAll('trxref');
+
+        const reference =
+          references[0] ??
+          trxrefs[0] ??
+          '';
+
+        const conflictingReferences =
+          references.length > 1 ||
+          trxrefs.length > 1 ||
+          (
+            references.length === 1 &&
+            trxrefs.length === 1 &&
+            references[0] !== trxrefs[0]
+          );
+
+        if (
+          conflictingReferences ||
+          !PAYMENT_REFERENCE_PATTERN.test(reference)
+        ) {
+
+          this.state.set('invalid_reference');
+
+          return;
+
+        }
+
+        this.reference.set(reference);
+
+        if (!this.sandboxEnabled) {
+
+          this.state.set('unavailable');
+
+          this.errorMessage.set(
+            'Sandbox payment verification is disabled.'
+          );
+
+          return;
+
+        }
+
+        void this.verify();
+
+      });
+
+  }
+
+
+  // ==========================================
+  // PAYMENT VERIFICATION
+  // ==========================================
+
+  private async verify(): Promise<void> {
+
+    const reference = this.reference();
+
+    const generation = ++this.requestGeneration;
+
+    this.resetEntitlementSynchronization();
+    this.result.set(null);
+    this.state.set('verifying');
+
+    this.errorMessage.set('');
+
+    try {
+
+      await this.authService.waitUntilReady();
+      if (!this.isCurrentRequest(generation)) return;
+      const uid = this.authService.userId();
+      if (!uid || !this.authService.isAuthenticated()) {
+        this.state.set('authentication_required');
+        return;
+      }
+      this.verifiedCustomerUid.set(uid);
+      const result =
+        await this.verificationService.verifyPayment(
+          reference
+        );
+
+      if (!this.isCurrentRequest(generation)) {
+        return;
+      }
+
+      if (!this.authService.isAuthenticated() || this.authService.userId() !== uid) {
+        this.resetEntitlementSynchronization();
+        this.state.set('authentication_required');
+        return;
+      }
+      this.result.set(result);
+
+      switch (result.outcome) {
+
+        case 'verified':
+        case 'already_verified':
+
+          this.state.set('success');
+
+          break;
+
+        case 'pending':
+
+          this.state.set('pending');
+
+          this.startRetryCooldown(10);
+
+          break;
+
+        case 'failed':
+
+          this.state.set('failed');
+
+          break;
+
+        case 'abandoned':
+
+          this.state.set('abandoned');
+
+          break;
+
+        case 'reversed':
+
+          this.state.set('reversed');
+
+          break;
+
+      }
+
+      if (result.outcome === 'verified' || result.outcome === 'already_verified' || result.outcome === 'reversed') {
+        await this.synchronizeVerifiedPayment(result, uid);
+      }
+    } catch (error) {
+
+      if (!this.isCurrentRequest(generation)) {
+        return;
+      }
+
+      this.handleVerificationError(error);
+
+    }
+
+  }
+
+
+readonly paymentConfirmed = computed(() => {
+
+  const payment = this.result();
+
+  return (
+    this.authService.isAuthenticated() &&
+    this.authService.userId() === this.verifiedCustomerUid() &&
+    (
+      payment?.outcome === 'verified' ||
+      payment?.outcome === 'already_verified'
+    )
+  );
+
+});
+
+
+readonly vipActivated = computed(() => {
+
+  return (
+    this.paymentConfirmed() &&
+    this.entitlementSyncStatus() === 'synced' &&
+    this.vipEntitlementService.hasVipAccess()
+  );
+
+});
+
+
+readonly canRetryEntitlementSync = computed(() => {
+
+  return (
+    (this.paymentEntitlementSyncService.canRetry() || this.entitlementSyncResult()?.status === 'error') &&
+    !this.entitlementSyncing() &&
+    this.authService.isAuthenticated() &&
+    this.authService.userId() === this.verifiedCustomerUid()
+  );
+
+});
+
+
+readonly entitlementSyncMessage = computed(() => {
+
+  if (this.entitlementSyncing()) {
+
+    return 'Synchronizing your current VIP access...';
+
+  }
+
+  if (this.vipActivated()) {
+
+    return 'Your VIP access is active.';
+
+  }
+
+  if (
+    this.entitlementSyncStatus() === 'synced' &&
+    !this.vipEntitlementService.hasVipAccess()
+  ) {
+
+    return 'Your VIP access is no longer active.';
+
+  }
+
+  return this.entitlementSyncResult()?.message ?? '';
+
+});
+
+
+
+private async synchronizeVerifiedPayment(
+  payment: PaymentVerificationData,
+  expectedUid: string
+): Promise<void> {
+
+  if (
+    this.destroyed ||
+    !this.authService.isAuthenticated() ||
+    this.authService.userId() !== expectedUid
+  ) {
+    return;
+  }
+
+  const version = ++this.entitlementRequestVersion;
+
+  this.entitlementSyncResult.set(null);
+
+  try {
+    const syncResult = await this.paymentEntitlementSyncService.synchronize(payment, expectedUid);
+    if (this.isCurrentEntitlementRequest(version, expectedUid) && syncResult.status !== 'cancelled') {
+      this.entitlementSyncResult.set(syncResult);
+    }
+  } catch {
+    if (this.isCurrentEntitlementRequest(version, expectedUid)) {
+      this.entitlementSyncResult.set({
+        reference: payment.reference, paymentOutcome: payment.outcome,
+        paymentConfirmed: payment.outcome === 'verified' || payment.outcome === 'already_verified',
+        status: 'error', active: false, expiresAt: null, remainingSeconds: 0,
+        message: 'VIP synchronization failed. Please retry without paying again.'
+      });
+    }
+  }
+
+}
+
+
+async retryEntitlementSynchronization(): Promise<void> {
+
+  if (
+    this.destroyed ||
+    !this.canRetryEntitlementSync()
+  ) {
+    return;
+  }
+
+  const uid = this.authService.userId();
+
+  if (
+    !uid ||
+    uid !== this.verifiedCustomerUid()
+  ) {
+    return;
+  }
+
+  const payment = this.result();
+  if (payment) await this.synchronizeVerifiedPayment(payment, uid);
+
+}
+
+
+private isCurrentEntitlementRequest(
+  version: number,
+  expectedUid: string
+): boolean {
+
+  return (
+    !this.destroyed &&
+    version === this.entitlementRequestVersion &&
+    this.authService.isAuthenticated() &&
+    this.authService.userId() === expectedUid
+  );
+
+}
+
+private resetEntitlementSynchronization(): void {
+
+  ++this.entitlementRequestVersion;
+
+  this.verifiedCustomerUid.set(null);
+
+  this.entitlementSyncResult.set(null);
+
+  this.paymentEntitlementSyncService.reset();
+
+}
+
+
+
+
+  // ==========================================
+  // RETRY PAYMENT VERIFICATION
+  // ==========================================
+
+  retryVerification(): void {
+
+    if (
+      this.isBusy() ||
+      !this.canRetry()
+    ) {
+      return;
+    }
+
+    void this.verify();
+
+  }
+
+
+  // ==========================================
+  // AUTHENTICATION REDIRECTION
+  // ==========================================
+
+  signIn(): void {
+
+    const returnUrl =
+      this.router.serializeUrl(
+        this.router.createUrlTree(
+          ['/payment/callback'],
+          {
+            queryParams: {
+              reference: this.reference()
+            }
+          }
+        )
+      );
+
+    void this.router.navigate(
+      ['/login'],
+      {
+        queryParams: {
+          returnUrl
+        }
+      }
+    );
+
+  }
+
+
+  // ==========================================
+  // ERROR HANDLING
+  // ==========================================
+
+  private handleVerificationError(
+    error: unknown
+  ): void {
+
+    if (
+      error instanceof PaymentVerificationError
+    ) {
+
+      this.errorMessage.set(error.message);
+
+      if (
+        error.code === 'AUTHENTICATION_REQUIRED'
+      ) {
+
+        this.state.set(
+          'authentication_required'
+        );
+
+        return;
+
+      }
+
+      if (
+        error.code === 'INVALID_PAYMENT_REFERENCE'
+      ) {
+
+        this.state.set('invalid_reference');
+
+        return;
+
+      }
+
+      if (
+        error.status >= 500 ||
+        error.code === 'NETWORK_ERROR'
+      ) {
+
+        this.state.set('unavailable');
+
+      } else {
+
+        this.state.set('error');
+
+      }
+
+      this.startRetryCooldown(
+        error.status === 429 ? 60 : 10
+      );
+
+      return;
+
+    }
+
+    this.errorMessage.set(
+      'An unexpected error occurred during payment verification.'
+    );
+
+    this.state.set('error');
+
+    this.startRetryCooldown(10);
+
+  }
+
+
+  // ==========================================
+  // RETRY COOLDOWN
+  // ==========================================
+
+  private startRetryCooldown(
+    seconds: number
+  ): void {
+
+    this.clearRetryTimer();
+
+    this.retryCountdown.set(seconds);
+
+    this.retryTimer = setInterval(() => {
+
+      this.retryCountdown.update(
+        value => Math.max(0, value - 1)
+      );
+
+      if (this.retryCountdown() === 0) {
+        this.clearRetryTimer();
+      }
+
+    }, 1000);
+
+  }
+
+
+  private clearRetryTimer(): void {
+
+    if (this.retryTimer !== undefined) {
+
+      clearInterval(this.retryTimer);
+
+      this.retryTimer = undefined;
+
+    }
+
+  }
+
+
+  private isCurrentRequest(
+    generation: number
+  ): boolean {
+
+    return (
+      !this.destroyed &&
+      generation === this.requestGeneration
+    );
+
+  }
+
+}
+
+// FILE: C:\Users\Administrator\Desktop\kings-predictions\src\app\pages\payment-sandbox\payment-sandbox\payment-sandbox.component.ts
+import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { PaymentSandboxService } from '../../../core/services/payment-sandbox.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { VipEntitlementService } from '../../../core/services/vip-entitlement.service';
+import type { SandboxPaymentMethod, SandboxPaymentResult } from '../../../core/services/models/payment-sandbox.model';
+import { environment } from '../../../../environments/environment';
+
+@Component({
+  selector: 'app-payment-sandbox',
+  standalone: true,
+  imports: [RouterLink],
+  templateUrl: './payment-sandbox.component.html',
+  styleUrl: './payment-sandbox.component.scss'
+})
+export class PaymentSandbox {
+  private readonly paymentService = inject(PaymentSandboxService);
+  private readonly auth = inject(AuthService);
+  private readonly vip = inject(VipEntitlementService);
+  private destroyed = false;
+  private readonly paymentUid = signal<string | null>(null);
+  readonly enabled = !environment.production && environment.payment.sandboxEnabled && environment.payment.mode === 'test';
+  readonly price = environment.payment.vipPrice;
+  readonly duration = environment.payment.durationHours;
+  readonly selectedMethod = signal<SandboxPaymentMethod>('card');
+  readonly loading = signal(false);
+  readonly redirecting = signal(false);
+  readonly error = signal<string | null>(null);
+  private readonly initializedPayment = signal<SandboxPaymentResult | null>(null);
+  readonly payment = computed(() => this.auth.isAuthenticated() && this.auth.userId() === this.paymentUid() ? this.initializedPayment() : null);
+  readonly authenticated = this.auth.isAuthenticated;
+  readonly emailVerified = this.auth.emailVerified;
+  readonly checking = computed(() => !this.auth.initialized() || (this.authenticated() && this.vip.loading()));
+  readonly active = computed(() => this.authenticated() && this.vip.hasVipAccess());
+  readonly accessError = computed(() => this.authenticated() && !this.checking() && (!!this.vip.error() || !this.vip.entitlement()));
+  readonly eligible = computed(() => this.enabled && this.authenticated() && !!this.auth.userId() && this.emailVerified() && !this.checking() && !this.active() && !this.accessError());
+  readonly busy = computed(() => this.loading() || this.redirecting());
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => { this.destroyed = true; });
+  }
+
+  async retryAccess(): Promise<void> {
+    if (this.authenticated() && !this.checking() && !this.busy()) await this.vip.refresh();
+  }
+
+  selectPaymentMethod(method: SandboxPaymentMethod): void {
+    if (!this.eligible() || this.busy() || this.payment()) return;
+    this.selectedMethod.set(method);
+    this.error.set(null);
+  }
+
+  async initializePayment(): Promise<void> {
+    if (!this.eligible() || this.busy() || this.payment()) return;
+    const uid = this.auth.userId();
+    this.loading.set(true);
+    this.error.set(null);
+    this.initializedPayment.set(null);
+    this.paymentUid.set(uid);
+    try {
+      const result = await this.paymentService.initializeTestPayment(this.selectedMethod());
+      if (this.destroyed || !this.authenticated() || this.auth.userId() !== uid) return;
+      this.initializedPayment.set(result);
+    } catch (error) {
+      if (!this.destroyed && this.auth.userId() === uid) {
+        this.error.set(error instanceof Error ? error.message : 'Unable to initialize payment.');
+      }
+    } finally {
+      if (!this.destroyed) this.loading.set(false);
+    }
+  }
+
+  openCheckout(): void {
+    const payment = this.payment();
+    if (!this.eligible() || !payment || this.busy()) return;
+    this.redirecting.set(true);
+    this.error.set(null);
+    try {
+      this.paymentService.openCheckout(payment.authorizationUrl);
+    } catch {
+      this.redirecting.set(false);
+      this.error.set('Unable to open payment checkout. Please try continuing again.');
+    }
+  }
+}
+
+// FILE: C:\Users\Administrator\Desktop\kings-predictions\src\environments\environment.ts
+export const environment = {
+
+    production: false,
+    
+    apiBaseUrl: 'https://tips-solutions-api.brightonobadia058.workers.dev/api',
+  
+    firebase: {
+      apiKey: 'AIzaSyCi4YPSbYwJIiFGlBpr89NfbKsXqkpTKok',
+      authDomain: 'kings--predictions.firebaseapp.com',
+      projectId: 'kings--predictions',
+      storageBucket: 'kings--predictions.firebasestorage.app',
+      messagingSenderId: '1000455574725',
+      appId: '1:1000455574725:web:70f1a16f1ac2b4938f8cac'
+    },
+  
+    app: {
+      name: 'Kings Predictions',
+      demoMode: false,
+      showAdPlaceholders: true,
+      inFeedAdInterval: 2,
+      vipPrice: 2,
+      vipDurationHours: 24
+    },
+
+    payment: {
+      sandboxEnabled: true,
+      apiBaseUrl: 'http://localhost:8787',
+      mode: 'test',
+      vipPrice: 250,
+      vipAmountMinor: 25000,
+      currency: 'KES',
+      durationHours: 24
+    }
+  
+  };
+  

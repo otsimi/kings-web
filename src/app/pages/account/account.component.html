@@ -1,1 +1,59 @@
-<p>account works!</p>
+<main class="account-page">
+    <header class="page-heading"><h1>My Account</h1><p>Manage your profile and VIP membership.</p></header>
+    @if (!authInitialized()) {
+      <section class="panel" role="status">Loading your account…</section>
+    } @else if (!user()) {
+      <section class="panel"><h2>Sign in to continue</h2><a class="primary" routerLink="/login">Sign in</a></section>
+    } @else {
+      <section class="profile-banner">
+        <div class="avatar">
+          @if (photoURL() && !photoFailed()) {
+            <img [src]="photoURL()" alt="" referrerpolicy="no-referrer" (error)="photoFailed.set(true)">
+          } @else { {{ initials() }} }
+        </div>
+        <div class="identity"><h2>{{ displayName() }}</h2><p>{{ email() }}</p><span [class.verified]="emailVerified()">{{ emailVerified() ? 'Email verified' : 'Email not verified' }}</span></div>
+        <span class="membership">{{ hasVipAccess() ? 'VIP MEMBER' : 'KINGS MEMBER' }}</span>
+      </section>
+      @if (successMessage(); as message) { <div class="notice success" role="status">{{ message }}</div> }
+      @if (errorMessage(); as message) { <div class="notice error" role="alert">{{ message }}</div> }
+      <div class="dashboard-grid">
+        <section class="panel vip-panel">
+          <h2><lucide-icon [img]="Crown" [size]="22"></lucide-icon> VIP Membership</h2>
+          @if (entitlementLoading()) {
+            <p role="status">Checking VIP access…</p>
+          } @else if (entitlementError() || !entitlement()) {
+            <p>Unable to confirm your VIP status. Please retry before purchasing.</p>
+            <button class="secondary" type="button" (click)="retryEntitlement()">Retry connection</button>
+          } @else if (hasVipAccess()) {
+            <div class="countdown-panel"><span class="verified">VIP ACCESS ACTIVE</span><strong class="countdown" role="timer" aria-live="off">{{ remainingTime() }}</strong><p>Remaining VIP access</p><div class="track" aria-hidden="true"><div [style.width.%]="progressPercentage()"></div></div>
+            @if (expiresAt(); as expiry) { <p>Access expires</p><strong>{{ expiry | date:'dd MMM yyyy, HH:mm':'+0300' }} EAT</strong> }
+            </div>
+            <a class="primary" routerLink="/vip">View VIP Predictions</a>
+          } @else {
+            <h3>{{ isExpired() ? 'Your VIP access has expired' : 'Unlock premium predictions' }}</h3><div class="price">KES {{ price }}</div><p>{{ duration }} hours of access. One-time payment, no automatic renewal.</p>
+            @if (checkoutEnabled) { <a class="primary" routerLink="/checkout">{{ isExpired() ? 'Renew VIP Access' : 'Purchase VIP Access' }}</a> } @else { <p>Payments are currently unavailable.</p> }
+          }
+        </section>
+        <section class="panel">
+          <h2><lucide-icon [img]="User" [size]="22"></lucide-icon> Personal information</h2>
+          @if (profileLoading()) { <p role="status">Synchronizing profile…</p> }
+          @if (profileError()) { <p class="notice error" role="alert">Profile synchronization unavailable.</p><button type="button" class="secondary" [disabled]="busy() || profileLoading()" (click)="retryProfile()">Retry profile</button> }
+          <form [formGroup]="profileForm" (ngSubmit)="saveProfile()">
+            <label for="displayName">Display name</label><input id="displayName" formControlName="displayName" autocomplete="name" maxlength="100" [readOnly]="busy()">
+            @if (profileForm.controls.displayName.touched && profileForm.controls.displayName.invalid) { <p class="field-error">Enter a name containing 2–100 characters.</p> }
+            <label for="email">Email address</label><input id="email" [value]="email()" readonly>
+            <button class="primary" type="submit" [disabled]="busy() || profileForm.invalid"><lucide-icon [img]="Save" [size]="17"></lucide-icon> Save profile</button>
+          </form>
+        </section>
+        <section class="panel"><h2><lucide-icon [img]="ShieldCheck" [size]="22"></lucide-icon> Email verification</h2>
+          @if (emailVerified()) { <p class="verified">Your email address is verified.</p> } @else { <p>Verify your email before purchasing VIP access.</p><button class="primary" type="button" [disabled]="busy() || !email()" (click)="resendVerification()">Send verification email</button><button class="secondary" type="button" [disabled]="busy()" (click)="refreshVerification()">I've verified my email</button> }
+        </section>
+        <section class="panel"><h2><lucide-icon [img]="LockKeyhole" [size]="22"></lucide-icon> Password and security</h2>
+          @if (hasPasswordProvider()) { <p>Send password reset instructions to your registered email address.</p><button class="secondary" type="button" [disabled]="busy() || !email()" (click)="resetPassword()">Reset password</button> } @else { <p>Manage your password through your sign-in provider.</p> }
+        </section>
+        <section class="panel"><h2><lucide-icon [img]="Receipt" [size]="22"></lucide-icon> Payment history</h2><p>Transaction history is not yet available.</p></section>
+        <section class="panel"><h2><lucide-icon [img]="LogOut" [size]="22"></lucide-icon> Session</h2><p>Sign out of your Kings Predictions account on this device.</p><button class="danger" type="button" [disabled]="busy()" (click)="logout()">Sign out</button></section>
+      </div>
+    }
+  </main>
+  

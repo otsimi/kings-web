@@ -7,26 +7,57 @@
     @for (item of navigation; track item.route) {
 
       <a
-        [routerLink]="item.route"
+        [routerLink]="getNavigationRoute(item.route)"
         class="navigation-item"
+
         [class.active]="isActive(item)"
+
+        [class.vip-member]="
+          isVipItem(item.route) && hasVipAccess()
+        "
+
         [attr.aria-current]="
           isActive(item) ? 'page' : null
         ">
 
+        <!-- Navigation icon -->
+
         <span class="navigation-icon">
 
           <lucide-icon
-            [img]="getIcon(item.icon)"
+            [img]="getNavigationIcon(item)"
             [size]="22"
             [strokeWidth]="isActive(item) ? 2.5 : 2">
           </lucide-icon>
 
         </span>
 
+
+        <!-- Active VIP membership indicator -->
+
+        @if (
+          isVipItem(item.route) &&
+          hasVipAccess()
+        ) {
+
+          <span
+            class="vip-membership-dot"
+            aria-hidden="true">
+          </span>
+
+        }
+
+
+        <!-- Dynamic navigation label -->
+
         <span class="navigation-label">
 
-          {{ item.label }}
+          {{
+            getNavigationLabel(
+              item.route,
+              item.label
+            )
+          }}
 
         </span>
 

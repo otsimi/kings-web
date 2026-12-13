@@ -183,14 +183,21 @@ export class Predictions
   // Temporary UI restrictions until the
   // permanent access systems are implemented.
 
-  readonly isLocked = computed(() => {
+  // =============================================
+// ACCESS CONTROL
+// =============================================
 
-    const config = this.categoryConfig();
+readonly isLocked = computed(() => {
 
-    return config.requiresVip ||
-      config.requiresReward;
+  const config = this.categoryConfig();
 
-  });
+  return (
+    config.requiresVip ||
+    config.requiresReward ||
+    !this.isPublicCategory(config.category)
+  );
+
+});
 
 
   // =============================================
@@ -208,32 +215,49 @@ export class Predictions
   // CURRENT PREDICTIONS
   // =============================================
 
-  readonly currentPredictions = computed(() => {
+  
+// =============================================
+// CURRENT PREDICTIONS
+// =============================================
 
-    if (this.isLocked()) {
-      return [];
-    }
+readonly currentPredictions = computed(() => {
 
-    return this.predictionService
-      .currentPredictions();
+  if (this.isLocked()) {
+    return [];
+  }
 
-  });
+  const categoryId =
+    this.categoryConfig().category;
+
+  return this.predictionService
+    .currentPredictions()
+    .filter(prediction =>
+      prediction.category === categoryId
+    );
+
+});
 
 
-  // =============================================
-  // PAST PREDICTIONS
-  // =============================================
+// =============================================
+// PAST PREDICTIONS
+// =============================================
 
-  readonly pastPredictions = computed(() => {
+readonly pastPredictions = computed(() => {
 
-    if (this.isLocked()) {
-      return [];
-    }
+  if (this.isLocked()) {
+    return [];
+  }
 
-    return this.predictionService
-      .pastPredictions();
+  const categoryId =
+    this.categoryConfig().category;
 
-  });
+  return this.predictionService
+    .pastPredictions()
+    .filter(prediction =>
+      prediction.category === categoryId
+    );
+
+});
 
 
   // =============================================
@@ -264,73 +288,155 @@ export class Predictions
   });
 
 
-  // =============================================
-  // INITIALIZATION
-  // =============================================
+ 
+// =============================================
+// INITIALIZATION
+// =============================================
 
-  ngOnInit(): void {
+ngOnInit(): void {
 
-    this.route.paramMap
+  this.route.paramMap
 
-      .pipe(
-        takeUntilDestroyed(this.destroyRef)
-      )
+    .pipe(
+      takeUntilDestroyed(this.destroyRef)
+    )
 
-      .subscribe(params => {
+    .subscribe(params => {
 
-        const category =
-          params.get('category');
+      const category =
+        params.get('category');
 
-        if (!isPredictionCategory(category)) {
+      // Redirect legacy VIP routes.
 
-          void this.router.navigate(
-            ['/predictions/free'],
-            { replaceUrl: true }
-          );
+      if (
+        category === 'vip' ||
+        category === '4'
+      ) {
 
-          return;
+        this.predictionService.stopListening();
 
-        }
+        void this.router.navigate(
+          ['/vip'],
+          { replaceUrl: true }
+        );
 
-        this.loadCategory(category);
+        return;
 
-      });
+      }
+
+      // Reject unsupported categories.
+
+      if (!isPredictionCategory(category)) {
+
+        this.predictionService.stopListening();
+
+        void this.router.navigate(
+          ['/predictions/free'],
+          { replaceUrl: true }
+        );
+
+        return;
+
+      }
+
+      this.loadCategory(category);
+
+    });
+
+}
+
+
+
+  
+// =============================================
+// LOAD CATEGORY
+// =============================================
+
+private loadCategory(
+  category: PredictionCategorySlug
+): void {
+
+  // Stop the previous category listener.
+
+  this.predictionService.stopListening();
+
+  this.categorySlug.set(category);
+
+  this.activeTab.set('current');
+
+  const config =
+    this.categoryConfig();
+
+  const categoryId =
+    config.category;
+
+
+  // ===========================================
+  // VIP ROUTE ENFORCEMENT
+  // ===========================================
+
+  if (
+    config.requiresVip ||
+    categoryId === '4'
+  ) {
+
+    void this.router.navigate(
+      ['/vip'],
+      { replaceUrl: true }
+    );
+
+    return;
 
   }
 
 
-  // =============================================
-  // LOAD CATEGORY
-  // =============================================
+  // ===========================================
+  // CATEGORY VALIDATION
+  // ===========================================
 
-  private loadCategory(
-    category: PredictionCategorySlug
-  ): void {
+  if (!this.isPublicCategory(categoryId)) {
 
-    this.predictionService.stopListening();
-
-    this.categorySlug.set(category);
-
-    this.activeTab.set('current');
-
-    const config =
-      this.categoryConfig();
-
-    this.titleService.setTitle(
-      `${config.title} | Kings Predictions`
+    void this.router.navigate(
+      ['/predictions/free'],
+      { replaceUrl: true }
     );
 
-    // Do not retrieve locked predictions.
-
-    if (this.isLocked()) {
-      return;
-    }
-
-    this.predictionService.startListening(
-      config.category
-    );
+    return;
 
   }
+
+
+  // ===========================================
+  // PAGE TITLE
+  // ===========================================
+
+  this.titleService.setTitle(
+    `${config.title} | Kings Predictions`
+  );
+
+
+  // ===========================================
+  // ACCESS RESTRICTIONS
+  // ===========================================
+
+  // Single Tips remains locked until
+  // rewarded advertisements are implemented.
+
+  if (this.isLocked()) {
+    return;
+  }
+
+
+  // ===========================================
+  // START FIRESTORE LISTENER
+  // ===========================================
+
+  this.predictionService.startListening(
+    categoryId
+  );
+
+}
+
 
 
   // =============================================
@@ -368,5 +474,17 @@ export class Predictions
     this.predictionService.stopListening();
 
   }
+
+  // =============================================
+// GENERIC CATEGORY VALIDATION
+// =============================================
+
+private isPublicCategory(
+  category: string
+): boolean {
+
+  return ['1', '2', '3'].includes(category);
+
+}
 
 }

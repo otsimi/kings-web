@@ -1,1 +1,438 @@
-<p>vip works!</p>
+<main class="vip-page">
+
+    <!-- PAGE HEADER -->
+  
+    <header class="vip-header">
+  
+      <div class="vip-crown" aria-hidden="true">
+  
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8">
+  
+          <path d="M2 6l5 4 5-7 5 7 5-4-3 13H5L2 6z"/>
+          <path d="M5 22h14"/>
+  
+        </svg>
+  
+      </div>
+  
+      <span class="eyebrow">
+        KINGS PREMIUM
+      </span>
+  
+      <h1>VIP Predictions</h1>
+  
+      <p>
+        Exclusive access to our premium match predictions.
+      </p>
+  
+    </header>
+  
+  
+    <!-- SANDBOX NOTICE -->
+  
+    @if (sandboxEnabled) {
+  
+      <div class="sandbox-notice">
+  
+        SANDBOX MODE — Test payments only
+  
+      </div>
+  
+    }
+  
+  
+    <!-- LOADING STATE -->
+  
+    @if (isLoading()) {
+  
+      <section class="vip-panel loading-panel" role="status">
+  
+        <div class="spinner" aria-hidden="true"></div>
+  
+        <h2>Checking VIP access</h2>
+  
+        <p>
+          Please wait while we retrieve your account status.
+        </p>
+  
+      </section>
+  
+    }
+  
+  
+    <!-- ENTITLEMENT ERROR -->
+  
+    @else if (hasEntitlementError()) {
+  
+      <section class="vip-panel error-panel" role="status">
+  
+        <span class="status-label warning">
+          CONNECTION UNAVAILABLE
+        </span>
+  
+        <h2>Unable to check VIP access</h2>
+  
+        <p>
+          We could not retrieve your current entitlement.
+          Please retry before making another payment.
+        </p>
+  
+        <button
+          type="button"
+          class="primary-button"
+          (click)="retryEntitlement()">
+  
+          Retry Connection
+  
+        </button>
+  
+      </section>
+  
+    }
+  
+  
+    <!-- ACTIVE VIP ACCESS -->
+  
+    @else if (hasVipAccess()) {
+  
+      <section class="vip-panel active-panel">
+  
+        <span class="status-label success">
+  
+          VIP ACCESS ACTIVE
+  
+        </span>
+  
+        <h2>Welcome to Kings VIP</h2>
+  
+        <p>Your premium access is currently active.</p>
+  
+        <div class="countdown" role="timer" aria-live="off">
+  
+          {{ remainingTime() }}
+  
+        </div>
+  
+        <span class="countdown-label">
+          Remaining VIP access
+        </span>
+  
+        <div class="progress-track" aria-hidden="true">
+  
+          <div
+            class="progress-fill"
+            [style.width.%]="progressPercentage()">
+  
+          </div>
+  
+        </div>
+  
+        @if (expiresAt(); as expiry) {
+  
+          <div class="expiry-details">
+  
+            <span>Access expires</span>
+  
+            <strong>
+  
+              {{ expiry | date:'dd MMM yyyy, HH:mm':'+0300' }}
+  
+              EAT
+  
+            </strong>
+  
+          </div>
+  
+        }
+  
+      </section>
+  
+  
+      <!-- PREMIUM PREDICTIONS -->
+  
+      <section class="predictions-section">
+  
+        <div class="section-heading">
+  
+          <div>
+  
+            <h2>Today's VIP Tips</h2>
+  
+            <p>Exclusive premium predictions.</p>
+  
+          </div>
+  
+          <span class="unlocked-label">
+            Unlocked
+          </span>
+  
+        </div>
+  
+        <!-- Existing prediction cards will be connected here -->
+  
+        <div class="prediction-list">
+
+            @for (
+              prediction of vipPredictions();
+              track prediction.id
+            ) {
+          
+              <app-prediction-card
+                [prediction]="prediction" />
+          
+            } @empty {
+          
+              <div class="empty-state">
+          
+                <h3>No VIP predictions to display</h3>
+          
+                <p>
+                  Please check again later for today's
+                  premium match predictions.
+                </p>
+          
+                <button
+                  type="button"
+                  class="refresh-button"
+                  (click)="refreshPredictions()">
+          
+                  Refresh Predictions
+          
+                </button>
+          
+              </div>
+          
+            }
+          
+          </div>
+  
+      </section>
+  
+    }
+  
+  
+    <!-- LOCKED VIP ACCESS -->
+  
+    @else {
+  
+      <section class="vip-panel purchase-panel">
+  
+        <span class="status-label warning">
+  
+          @if (isAuthenticated() && isExpired()) {
+  
+            VIP ACCESS EXPIRED
+  
+          } @else {
+  
+            PREMIUM ACCESS
+  
+          }
+  
+        </span>
+  
+        <h2>
+  
+          @if (isAuthenticated() && isExpired()) {
+  
+            Renew your VIP access
+  
+          } @else {
+  
+            Unlock Premium Predictions
+  
+          }
+  
+        </h2>
+  
+        <p>
+  
+          Get access to Kings VIP predictions
+          for {{ durationHours }} hours.
+  
+        </p>
+  
+  
+        <!-- PRICING -->
+  
+        <div class="price-container">
+  
+          <span class="currency">
+            {{ currency }}
+          </span>
+  
+          <strong class="price">
+            {{ price | number:'1.0-0' }}
+          </strong>
+  
+          <span class="duration">
+            / {{ durationHours }} hours
+          </span>
+  
+        </div>
+  
+  
+        <!-- BENEFITS -->
+  
+        <ul class="benefits">
+  
+          <li>Exclusive VIP match predictions</li>
+  
+          <li>Instant access after successful confirmation</li>
+  
+          <li>Access across supported web devices</li>
+  
+          <li>M-Pesa and card payment options</li>
+  
+          <li>No automatic subscription renewal</li>
+  
+        </ul>
+  
+  
+        <!-- PURCHASE ACTION -->
+  
+        @if (!isAuthenticated()) {
+  
+          <a
+            routerLink="/login"
+            [queryParams]="{ returnUrl: '/vip' }"
+            class="primary-button">
+  
+            Sign In to Continue
+  
+          </a>
+  
+          <p class="register-text">
+  
+            Don't have an account?
+  
+            <a routerLink="/register">
+              Create account
+            </a>
+  
+          </p>
+  
+        } @else if (canPurchase()) {
+  
+            <a
+            routerLink="/checkout"
+            class="primary-button">
+          
+            {{ purchaseButtonText() }}
+          
+          </a>
+  
+        } @else {
+  
+          <button
+            type="button"
+            class="primary-button"
+            disabled>
+  
+            Payments Currently Unavailable
+  
+          </button>
+  
+        }
+  
+  
+        <!-- PAYMENT METHODS -->
+  
+        <div class="payment-methods">
+  
+          <span class="mpesa-method">
+            M-PESA
+          </span>
+  
+          <span class="card-method">
+            Debit / Credit Card
+          </span>
+  
+        </div>
+  
+        <p class="payment-security">
+  
+          Secure checkout powered by Paystack.
+  
+        </p>
+  
+      </section>
+  
+  
+      <!-- LOCKED PREDICTION PREVIEW -->
+  
+      <section class="predictions-section">
+  
+        <div class="section-heading">
+  
+          <div>
+  
+            <h2>Premium Predictions</h2>
+  
+            <p>Unlock VIP access to view today's tips.</p>
+  
+          </div>
+  
+          <span class="locked-label">
+            Locked
+          </span>
+  
+        </div>
+  
+        @for (item of [1, 2, 3]; track item) {
+  
+          <article class="locked-prediction">
+  
+            <div class="locked-content" aria-hidden="true">
+  
+              <div class="placeholder short"></div>
+  
+              <div class="placeholder long"></div>
+  
+              <div class="placeholder medium"></div>
+  
+            </div>
+  
+            <div class="lock-icon">
+  
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                aria-hidden="true">
+  
+                <rect x="4" y="10" width="16" height="11" rx="2"/>
+  
+                <path d="M8 10V6a4 4 0 0 1 8 0v4"/>
+  
+              </svg>
+  
+              <span>VIP ONLY</span>
+  
+            </div>
+  
+          </article>
+  
+        }
+  
+      </section>
+  
+    }
+  
+  
+    <!-- RESPONSIBLE USE -->
+  
+    <footer class="vip-footer">
+  
+      Predictions are informational and do not guarantee
+      successful outcomes. Please act responsibly.
+  
+    </footer>
+  
+  </main>
+  

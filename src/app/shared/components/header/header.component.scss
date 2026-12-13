@@ -372,3 +372,65 @@
     }
   
   }
+
+  // Global VIP membership indicator
+
+.header-vip-button {
+
+  &.vip-active {
+    background: #101010;
+    color: #ffb908;
+    box-shadow: inset 0 0 0 1px #725600;
+  }
+
+  &.vip-route-active {
+    outline: 2px solid #000;
+    outline-offset: 2px;
+  }
+
+}
+
+.vip-status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: #22c55e;
+}
+
+.header-user-name {
+
+  text-decoration: none;
+  cursor: pointer;
+
+  lucide-icon {
+    flex-shrink: 0;
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &:hover,
+  &.account-active {
+    text-decoration: underline;
+  }
+
+}
+
+.mobile-logout {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  color: #b91c1c;
+}
+
+.mobile-menu-link .vip-status-dot {
+  flex: 0 0 8px;
+}

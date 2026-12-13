@@ -3,7 +3,8 @@ import {
   DestroyRef,
   HostListener,
   inject,
-  signal
+  signal,
+  computed
 } from '@angular/core';
 
 import {
@@ -47,6 +48,9 @@ import {
 
 import { AuthService } from
   '../../../core/services/auth.service';
+
+  import { VipEntitlementService } from
+  '../../../core/services/vip-entitlement.service';
 
 @Component({
   selector: 'app-header',
@@ -136,8 +140,13 @@ readonly UserCircle = UserCircle;
 
   isPredictionsActive(): boolean {
 
-    return this.currentUrl()
-      .startsWith('/predictions/');
+    const url = this.currentUrl().split(/[?#]/)[0];
+  
+    return (
+      url.startsWith('/predictions/') ||
+      url === '/vip'
+    );
+  
   }
 
   getIcon(name: string) {
@@ -180,6 +189,40 @@ readonly UserCircle = UserCircle;
   }
 
   private readonly authService = inject(AuthService);
+
+  private readonly vipEntitlementService =
+  inject(VipEntitlementService);
+
+readonly hasVipAccess =
+  this.vipEntitlementService.hasVipAccess;
+
+readonly isVipExpired =
+  this.vipEntitlementService.isExpired;
+
+readonly entitlementLoading =
+  this.vipEntitlementService.loading;
+
+readonly vipButtonText = computed(() => {
+
+  if (!this.authInitialized()) {
+    return 'VIP Tips';
+  }
+
+  if (!this.isAuthenticated()) {
+    return 'Get VIP';
+  }
+
+  if (this.hasVipAccess()) {
+    return 'VIP Active';
+  }
+
+  if (this.isVipExpired()) {
+    return 'Renew VIP';
+  }
+
+  return 'VIP Tips';
+
+});
 
 readonly authInitialized =
   this.authService.initialized;

@@ -1,75 +1,156 @@
-<section class="vip-promo">
+<section class="vip-card">
+
+  <div class="vip-header">
+
+    <div class="vip-icon">
+      <lucide-icon
+        [img]="Crown"
+        [size]="30">
+      </lucide-icon>
+    </div>
 
     <div class="vip-heading">
-  
-      <div class="vip-icon">
-  
+
+      <h2>Kings Premium VIP</h2>
+
+      <p>Exclusive premium match predictions</p>
+
+    </div>
+
+  </div>
+
+
+  @if (isLoading()) {
+
+    <div class="vip-message" role="status">
+
+      <span class="loading-spinner"></span>
+
+      <p>Checking membership status...</p>
+
+    </div>
+
+  } @else if (statusUnavailable()) {
+
+    <div class="vip-message">
+
+      <h3>Membership status unavailable</h3>
+
+      <p>
+        Visit the VIP page to refresh your
+        membership status.
+      </p>
+
+    </div>
+
+  } @else if (hasVipAccess()) {
+
+    <div class="active-membership">
+
+      <div class="membership-status">
+
         <lucide-icon
-          [img]="Crown"
-          [size]="28">
+          [img]="CircleCheck"
+          [size]="18">
         </lucide-icon>
-  
+
+        VIP ACCESS ACTIVE
+
       </div>
-  
-      <div>
-  
-        <h2>Kings VIP</h2>
-  
-        <p>Premium predictions</p>
-  
+
+      <span class="countdown-label">
+        Remaining VIP access
+      </span>
+
+      <div
+        class="vip-countdown"
+        role="timer"
+        aria-live="off">
+
+        {{ remainingTime() }}
+
       </div>
-  
+
+      <div
+        class="vip-progress"
+        role="progressbar"
+        aria-label="Remaining VIP access"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-valuenow]="progressPercentage()">
+
+        <div
+          class="vip-progress-fill"
+          [style.width.%]="progressPercentage()">
+        </div>
+
+      </div>
+
+      <p class="membership-description">
+        Your premium predictions are unlocked.
+      </p>
+
     </div>
-  
+
+  } @else {
+
+    @if (isExpired()) {
+
+      <div class="expired-notice">
+
+        Your VIP membership has expired.
+
+      </div>
+
+    }
+
     <div class="vip-price">
-  
-      <span class="price-amount">
-        ${{ price }}
+
+      <span class="currency">
+        {{ currency }}
       </span>
-  
-      <span class="price-duration">
-        / 24 hours
+
+      <strong>{{ price }}</strong>
+
+      <span class="duration">
+        / {{ duration }} hours
       </span>
-  
+
     </div>
-  
-    <div class="vip-divider"></div>
-  
+
     <div class="vip-features">
-  
+
       @for (feature of features; track feature) {
-  
+
         <div class="vip-feature">
-  
+
           <lucide-icon
             [img]="CircleCheck"
             [size]="18">
           </lucide-icon>
-  
+
           <span>{{ feature }}</span>
-  
+
         </div>
-  
+
       }
-  
+
     </div>
-  
-    <a
-      routerLink="/vip"
-      class="btn btn-primary btn-block">
-  
-      Explore VIP Access
-  
-      <lucide-icon
-        [img]="ArrowRight"
-        [size]="18">
-      </lucide-icon>
-  
-    </a>
-  
-    <p class="vip-note">
-      No automatic renewal
-    </p>
-  
-  </section>
-  
+
+  }
+
+
+  <a
+    routerLink="/vip"
+    class="vip-button">
+
+    {{ buttonText() }}
+
+    <lucide-icon
+      [img]="ArrowRight"
+      [size]="19">
+    </lucide-icon>
+
+  </a>
+
+</section>

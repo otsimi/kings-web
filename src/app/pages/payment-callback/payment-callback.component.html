@@ -1,333 +1,126 @@
 <section class="payment-callback-page">
-
-    <article class="callback-card">
-  
-      <!-- BRAND HEADER -->
-  
-      <header class="callback-header">
-  
-        <span class="brand-icon" aria-hidden="true">
-  
-          <svg viewBox="0 0 24 24"
-               fill="none"
-               stroke="currentColor"
-               stroke-width="1.8">
-  
-            <path d="M2 8l5 4 5-8 5 8 5-4-3 12H5L2 8z"/>
-            <path d="M5 17h14"/>
-  
-          </svg>
-  
-        </span>
-  
-        <h2>KINGS PREDICTIONS</h2>
-  
-        <p>Secure payment verification</p>
-  
-      </header>
-  
-  
-      @if (sandboxEnabled) {
-  
-        <div class="sandbox-notice">
-          SANDBOX MODE — TEST PAYMENTS ONLY
-        </div>
-  
-      }
-  
-  
-      <!-- PAYMENT STATUS -->
-  
-      <div
-        class="status-section"
-        aria-live="polite"
-        [attr.aria-busy]="isBusy()">
-  
-        <div
-          class="status-icon"
-          [class.success]="state() === 'success'"
-          [class.pending]="state() === 'pending'"
-          [class.error]="!isBusy() &&
-                         state() !== 'success' &&
-                         state() !== 'pending'">
-  
-          @if (isBusy()) {
-  
-            <span
-              class="loading-spinner"
-              aria-hidden="true">
-            </span>
-  
-          } @else if (isSuccessful()) {
-  
-            <svg viewBox="0 0 24 24"
-                 fill="none"
-                 stroke="currentColor"
-                 stroke-width="2">
-  
-              <circle cx="12" cy="12" r="10"/>
-              <path d="m7 12 3 3 7-7"/>
-  
-            </svg>
-  
-          } @else if (state() === 'pending') {
-  
-            <svg viewBox="0 0 24 24"
-                 fill="none"
-                 stroke="currentColor"
-                 stroke-width="2">
-  
-              <circle cx="12" cy="12" r="10"/>
-              <path d="M12 6v6l4 2"/>
-  
-            </svg>
-  
-          } @else {
-  
-            <svg viewBox="0 0 24 24"
-                 fill="none"
-                 stroke="currentColor"
-                 stroke-width="2">
-  
-              <circle cx="12" cy="12" r="10"/>
-              <path d="M12 7v6"/>
-              <path d="M12 16h.01"/>
-  
-            </svg>
-  
-          }
-  
-        </div>
-  
-        <h1>{{ title() }}</h1>
-  
-        <p class="status-description">
-          {{ description() }}
-        </p>
-  
-      </div>
-  
-  
-      <!-- PAYMENT AMOUNT -->
-  
-      @if (result(); as payment) {
-  
-        <div class="payment-amount">
-  
-          <span>Transaction amount</span>
-  
-          <strong>
-            KES {{ amount() | number:'1.2-2' }}
-          </strong>
-  
-          <small>24-hour VIP Pass</small>
-  
-        </div>
-  
-      }
-  
-  
-      <!-- TRANSACTION DETAILS -->
-  
-      @if (reference()) {
-  
-        <div class="transaction-details">
-  
-          <h3>Transaction details</h3>
-  
-          <div class="detail-row">
-  
-            <span>Product</span>
-  
-            <strong>VIP Pass</strong>
-  
-          </div>
-  
-          <div class="detail-row">
-  
-            <span>Payment provider</span>
-  
-            <strong>Paystack</strong>
-  
-          </div>
-  
-          <div class="detail-row">
-  
-            <span>Payment method</span>
-  
-            <strong>{{ paymentMethod() }}</strong>
-  
-          </div>
-  
-          <div class="detail-row">
-  
-            <span>Environment</span>
-  
-            <strong class="gold-text">
-              Sandbox
-            </strong>
-  
-          </div>
-  
-          @if (result()?.paidAt; as paidAt) {
-  
-            <div class="detail-row">
-  
-              <span>Payment date</span>
-  
-              <strong>
-                {{ paidAt | date:'dd MMM yyyy, HH:mm':'+0300' }}
-                EAT
-              </strong>
-  
-            </div>
-  
-          }
-  
-          <div class="reference-block">
-  
-            <span>Transaction reference</span>
-  
-            <code>{{ reference() }}</code>
-  
-          </div>
-  
-        </div>
-  
-      }
-  
-  
-      <!-- SUCCESS NOTICE -->
-  
-      @if (isSuccessful()) {
-  
-        <div class="success-notice">
-  
-          @if (isDuplicateVerification()) {
-  
-            This payment was previously processed.
-            No additional VIP time has been granted
-            by this verification.
-  
-          } @else {
-  
-            Your sandbox VIP payment has been
-            processed successfully.
-  
-          }
-  
-        </div>
-  
-      }
-  
-  
-      <!-- PAYMENT SAFETY NOTICE -->
-  
-      @if (
-        state() === 'pending' ||
-        state() === 'error' ||
-        state() === 'unavailable'
-      ) {
-  
-        <div class="information-notice">
-  
-          If you have already paid, do not make
-          another payment while verification is pending.
-  
-        </div>
-  
-      }
-  
-  
-      <!-- ACTION BUTTONS -->
-  
-      <div class="callback-actions">
-  
-        @if (isSuccessful()) {
-  
-          <a
-            class="primary-button"
-            routerLink="/">
-  
-            Continue to Kings Predictions
-  
-          </a>
-  
-        } @else if (
-          state() === 'authentication_required'
-        ) {
-  
-          <button
-            type="button"
-            class="primary-button"
-            (click)="signIn()">
-  
-            Sign in to verify payment
-  
-          </button>
-  
-        } @else if (
-          state() === 'pending' ||
-          state() === 'error' ||
-          state() === 'unavailable'
-        ) {
-  
-          <button
-            type="button"
-            class="primary-button"
-            [disabled]="!canRetry()"
-            (click)="retryVerification()">
-  
-            @if (retryCountdown() > 0) {
-  
-              Retry in {{ retryCountdown() }}s
-  
-            } @else {
-  
-              Retry verification
-  
-            }
-  
-          </button>
-  
-        }
-  
-        @if (!isBusy() && !isSuccessful()) {
-  
-          <a
-            class="secondary-button"
-            routerLink="/">
-  
-            Return to homepage
-  
-          </a>
-  
-        }
-  
-      </div>
-  
-  
-      <!-- SECURITY FOOTER -->
-  
-      <footer class="security-footer">
-  
-        <svg viewBox="0 0 24 24"
-             fill="none"
-             stroke="currentColor"
-             stroke-width="1.8">
-  
-          <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/>
-          <path d="m9 12 2 2 4-4"/>
-  
+  <article class="callback-card">
+    <header class="callback-header">
+      <span class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M2 8l5 4 5-8 5 8 5-4-3 12H5L2 8z"/><path d="M5 17h14"/>
         </svg>
-  
-        <span>
-          Securely verified by Tips Solutions API
-        </span>
-  
-      </footer>
-  
-    </article>
-  
-  </section>
-  
+      </span>
+      <h2>KINGS PREDICTIONS</h2>
+      <p>Secure payment confirmation</p>
+    </header>
+    @if (sandboxEnabled) {
+      <div class="sandbox-notice">SANDBOX MODE — TEST PAYMENTS ONLY</div>
+    }
+    <div class="status-section" aria-live="polite" [attr.aria-busy]="isBusy()">
+      <div class="status-icon" [class.success]="isSuccessful()" [class.pending]="state() === 'pending'" [class.error]="!isBusy() && !isSuccessful() && state() !== 'pending'">
+        @if (isBusy()) {
+          <span class="loading-spinner" aria-hidden="true"></span>
+        } @else {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/>
+            @if (isSuccessful()) { <path d="m7 12 3 3 7-7"/> }
+            @else if (state() === 'pending') { <path d="M12 6v6l4 2"/> }
+            @else { <path d="M12 7v6"/><path d="M12 16h.01"/> }
+          </svg>
+        }
+      </div>
+      <h1>{{ title() }}</h1>
+      <p class="status-description">{{ description() }}</p>
+    </div>
+    @if (result(); as payment) {
+      <div class="payment-amount">
+        <span>Transaction amount</span>
+        <strong>KES {{ amount() | number:'1.2-2' }}</strong>
+        <small>24-hour VIP Pass</small>
+      </div>
+    }
+    @if (reference()) {
+      <div class="transaction-details">
+        <h3>Transaction receipt</h3>
+        <div class="detail-row"><span>Product</span><strong>VIP Pass</strong></div>
+        <div class="detail-row"><span>Payment provider</span><strong>Paystack</strong></div>
+        <div class="detail-row"><span>Payment status</span><strong [class.confirmed-text]="isSuccessful()">{{ title() }}</strong></div>
+        <div class="detail-row"><span>Payment method</span><strong>{{ paymentMethod() }}</strong></div>
+        <div class="detail-row"><span>Environment</span><strong class="gold-text">Sandbox</strong></div>
+        @if (result()?.paidAt; as paidAt) {
+          <div class="detail-row"><span>Payment date</span><strong>{{ paidAt | date:'dd MMM yyyy, HH:mm':'+0300' }} EAT</strong></div>
+        }
+        <div class="reference-block"><span>Transaction reference</span><code>{{ reference() }}</code></div>
+      </div>
+    }
+    @if (isSuccessful()) {
+      <div class="success-notice">
+        @if (isDuplicateVerification()) {
+          This payment was previously processed. No additional VIP time has been granted by this verification.
+        } @else {
+          Your sandbox VIP payment has been processed successfully.
+        }
+      </div>
+    }
+    @if (paymentConfirmed() || state() === 'reversed') {
+      <section class="vip-sync-panel" [attr.aria-busy]="entitlementSyncing()">
+        <h3>VIP Access</h3>
+        @if (entitlementSyncing()) {
+          <div class="vip-sync-loading" role="status">
+            <span class="vip-sync-spinner" aria-hidden="true"></span>
+            <p>Synchronizing your current VIP access...</p>
+          </div>
+        } @else if (entitlementSyncStatus() === 'error' || entitlementSyncResult()?.status === 'error') {
+          <div class="vip-sync-error" role="status">
+            <h4>Synchronization pending</h4>
+            <p>{{ entitlementSyncMessage() }}</p>
+            @if (paymentConfirmed()) { <p>No additional payment is required to retry synchronization.</p> }
+            @if (canRetryEntitlementSync()) {
+              <button type="button" class="vip-sync-retry" (click)="retryEntitlementSynchronization()">Retry synchronization</button>
+            }
+          </div>
+        } @else if (vipActivated()) {
+          <div class="vip-sync-success">
+            <span class="vip-sync-label">VIP ACCESS ACTIVE</span>
+            <div class="vip-sync-countdown" role="timer" aria-live="off">{{ vipRemainingTime() }}</div>
+            <p>Remaining VIP access</p>
+            @if (vipExpiresAt(); as expiry) {
+              <div class="vip-expiry"><span>Access expires</span><strong>{{ expiry | date:'dd MMM yyyy, HH:mm':'+0300' }} EAT</strong></div>
+            }
+          </div>
+        } @else if (state() === 'reversed') {
+          <div class="vip-sync-inactive"><p>Payment reversed. Please contact support regarding your entitlement.</p></div>
+        } @else if (entitlementSyncStatus() === 'expired' || entitlementSyncStatus() === 'inactive' || entitlementSyncStatus() === 'synced') {
+          <div class="vip-sync-inactive">
+            <h4>No active VIP access</h4><p>{{ entitlementSyncMessage() }}</p><p>This payment has already been confirmed.</p>
+          </div>
+        } @else {
+          <p>Waiting for entitlement confirmation.</p>
+        }
+      </section>
+    }
+    @if (state() === 'pending' || state() === 'error' || state() === 'unavailable') {
+      <div class="information-notice" role="status">If you have already paid, do not make another payment while verification is pending.</div>
+    }
+    <div class="callback-actions">
+      @if (isSuccessful() && vipActivated() && !entitlementSyncing()) {
+        <a class="primary-button" routerLink="/vip" [replaceUrl]="true">View VIP Predictions</a>
+      } @else if (state() === 'authentication_required') {
+        <button type="button" class="primary-button" (click)="signIn()">Sign in to verify payment</button>
+      } @else if (state() === 'pending' || state() === 'error' || state() === 'unavailable') {
+        <button type="button" class="primary-button" [disabled]="!canRetry()" (click)="retryVerification()">
+          @if (retryCountdown() > 0) { Retry in {{ retryCountdown() }}s } @else { Retry verification }
+        </button>
+      } @else if (isSuccessful() && !entitlementSyncing() && (entitlementSyncStatus() === 'inactive' || entitlementSyncStatus() === 'expired' || entitlementSyncStatus() === 'synced')) {
+        <a class="secondary-button" routerLink="/vip" [replaceUrl]="true">View VIP Access Status</a>
+      } @else if (state() === 'failed' || state() === 'abandoned' || state() === 'reversed' || state() === 'invalid_reference') {
+        <a class="secondary-button" routerLink="/vip" [replaceUrl]="true">Return to VIP Page</a>
+      }
+      @if (!isBusy() && !entitlementSyncing()) {
+        <a class="secondary-button" routerLink="/" [replaceUrl]="true">Return to homepage</a>
+      }
+    </div>
+    <footer class="security-footer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/>
+      </svg>
+      <span>Securely verified by Tips Solutions API</span>
+    </footer>
+  </article>
+</section>

@@ -32,6 +32,17 @@ export const routes: Routes = [
   },
 
   {
+    path: 'predictions/vip',
+    redirectTo: 'vip',
+    pathMatch: 'full'
+  },
+  {
+    path: 'predictions/4',
+    redirectTo: 'vip',
+    pathMatch: 'full'
+  },
+
+  {
     path: 'predictions/:category',
 
     loadComponent: () =>
@@ -110,12 +121,43 @@ export const routes: Routes = [
   },
 
   {
+    path: 'checkout',
+  
+    canActivate: [authGuard],
+  
+    loadComponent: () =>
+      import(
+        './pages/payment-sandbox/payment-sandbox/payment-sandbox.component'
+      ).then(m => m.PaymentSandbox),
+  
+    title: 'Secure Checkout | Kings Predictions'
+  },
+
+  {
+    path: 'checkout',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import(
+        './pages/payment-sandbox/payment-sandbox/payment-sandbox.component'
+      ).then(m => m.PaymentSandbox),
+    title: 'Secure Checkout | Kings Predictions'
+  },
+
+  {
     path: 'payment/callback',
     loadComponent: () =>
       import(
         './pages/payment-callback/payment-callback.component'
       ).then(m => m.PaymentCallbackComponent),
     title: 'Payment Confirmation | Kings Predictions'
+  },
+
+  {
+    path: 'vip',
+    loadComponent: () =>
+      import('./pages/vip/vip.component')
+        .then(m => m.VipComponent),
+    title: 'VIP Tips | Kings Predictions'
   },
 
   {
