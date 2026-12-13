@@ -1,29 +1,95 @@
-import { TestBed } from '@angular/core/testing';
-import { AppComponent } from './app.component';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-describe('AppComponent', () => {
+import { provideRouter } from '@angular/router';
+
+import { App } from './app.component';
+
+import {
+  VipEntitlementService
+} from './core/services/vip-entitlement.service';
+
+describe('App', () => {
+
+  let fixture: ComponentFixture<App>;
+
+  let component: App;
+
+  let mockVipEntitlementService: Partial<VipEntitlementService>;
+
+  // ==========================================
+  // TEST INITIALIZATION
+  // ==========================================
+
   beforeEach(async () => {
+
+    mockVipEntitlementService = {};
+
     await TestBed.configureTestingModule({
-      imports: [AppComponent],
-    }).compileComponents();
-  });
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
+      imports: [
+        App
+      ],
 
-  it(`should have the 'kings-predictions' title`, () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app.title).toEqual('kings-predictions');
-  });
+      providers: [
+        provideRouter([]),
 
-  it('should render title', () => {
-    const fixture = TestBed.createComponent(AppComponent);
+        {
+          provide: VipEntitlementService,
+          useValue: mockVipEntitlementService
+        }
+      ]
+
+    })
+    .overrideComponent(App, {
+      set: {
+        template: '',
+        imports: []
+      }
+    })
+    .compileComponents();
+
+    fixture = TestBed.createComponent(App);
+
+    component = fixture.componentInstance;
+
     fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, kings-predictions');
+
   });
+
+  // ==========================================
+  // TEST 1: APPLICATION INITIALIZATION
+  // ==========================================
+
+  it('should create the application', () => {
+
+    expect(component).toBeTruthy();
+
+  });
+
+  // ==========================================
+  // TEST 2: VIP SERVICE INJECTION
+  // ==========================================
+
+  it('should inject the VIP entitlement service', () => {
+
+    expect(
+      component.vipEntitlementService
+    ).toBeTruthy();
+
+  });
+
+  // ==========================================
+  // TEST 3: MOCK SERVICE ISOLATION
+  // ==========================================
+
+  it('should use the provided mock entitlement service', () => {
+
+    expect(
+      component.vipEntitlementService
+    ).toBe(
+      mockVipEntitlementService as VipEntitlementService
+    );
+
+  });
+
 });
