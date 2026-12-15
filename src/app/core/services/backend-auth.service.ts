@@ -12,7 +12,7 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 
-import { SKIP_AUTH } from './tokens/http-context.tokens';
+import { SKIP_AUTH, RETRY_ON_UNAUTHORIZED } from './tokens/http-context.tokens';
 
 
 // =============================================
@@ -90,15 +90,23 @@ export class BackendAuthService {
   // VERIFY BACKEND AUTHENTICATION
   // ===========================================
 
-  verifyAuthentication():
-    Observable<BackendAuthResponse> {
+  verifyAuthentication(): Observable<BackendAuthResponse> {
 
     return this.http.get<BackendAuthResponse>(
-
-      `${this.apiUrl}/auth/verify`
-
+  
+      `${this.apiUrl}/auth/verify`,
+  
+      {
+  
+        context: new HttpContext().set(
+          RETRY_ON_UNAUTHORIZED,
+          true
+        )
+  
+      }
+  
     );
-
+  
   }
 
 

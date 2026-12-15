@@ -75,8 +75,11 @@ export class AuthService {
   private readonly errorState =
     signal<string | null>(null);
 
-  private readonly userRevision =
-    signal(0);
+  private readonly userRevision = signal(0);
+
+private readonly sessionGenerationState = signal(0);
+
+private readonly signingOutState = signal(false);
 
 
   // =============================================
@@ -94,6 +97,12 @@ export class AuthService {
 
   readonly error =
     this.errorState.asReadonly();
+
+    readonly sessionGeneration =
+  this.sessionGenerationState.asReadonly();
+
+readonly signingOut =
+  this.signingOutState.asReadonly();
 
 
   // =============================================
@@ -226,7 +235,11 @@ export class AuthService {
 
           this.ngZone.run(() => {
 
-            this.userState.set(null);
+            this.sessionGenerationState.update(
+              generation => generation + 1
+            );
+            
+            this.updateUserState(null);
 
             this.initializedState.set(true);
 
@@ -564,7 +577,14 @@ async getAuthToken(
 
   const user = this.auth.currentUser;
 
-  if (!user) {
+  const generation =
+    this.sessionGeneration();
+
+  if (
+    !user ||
+    this.signingOut() ||
+    this.userState() !== user
+  ) {
 
     throw new Error(
       'Authentication required. Please sign in.'
@@ -572,26 +592,108 @@ async getAuthToken(
 
   }
 
-  return user.getIdToken(forceRefresh);
+  const token =
+    await user.getIdToken(forceRefresh);
+
+  // Reject a token obtained for an outdated
+  // authentication session.
+
+  if (
+    this.signingOut() ||
+    this.auth.currentUser !== user ||
+    this.userState() !== user ||
+    this.sessionGeneration() !== generation
+  ) {
+
+    throw new Error(
+      'Your authentication session has changed.'
+    );
+
+  }
+
+  if (!token) {
+
+    throw new Error(
+      'Unable to retrieve authentication token.'
+    );
+
+  }
+
+  return token;
 
 }
 
 
-  // =============================================
-  // LOGOUT
-  // =============================================
+// =============================================
+// VALIDATE CURRENT AUTHENTICATION SESSION
+// =============================================
 
-  async logout(): Promise<void> {
+isCurrentAuthenticationSession(
+  user: User,
+  generation: number
+): boolean {
 
-    return this.execute(async () => {
+  return (
+
+    this.initialized() &&
+
+    !this.signingOut() &&
+
+    this.isAuthenticated() &&
+
+    this.sessionGeneration() === generation &&
+
+    this.userState() === user &&
+
+    this.auth.currentUser === user
+
+  );
+
+}
+
+
+
+  
+// =============================================
+// LOGOUT
+// =============================================
+
+async logout(): Promise<void> {
+
+  return this.execute(async () => {
+
+    this.signingOutState.set(true);
+
+    // Immediately invalidate outstanding
+    // authenticated operations.
+
+    this.sessionGenerationState.update(
+      generation => generation + 1
+    );
+
+    try {
 
       await signOut(this.auth);
 
       this.updateUserState(null);
 
-    });
+    } finally {
 
-  }
+      // Synchronize with Firebase's actual state,
+      // including when sign-out fails.
+
+      this.updateUserState(
+        this.auth.currentUser
+      );
+
+      this.signingOutState.set(false);
+
+    }
+
+  });
+
+}
+
 
 
   // =============================================
@@ -619,23 +721,48 @@ async getAuthToken(
   // UPDATE REACTIVE USER STATE
   // =============================================
 
-  private updateUserState(
+  
+// =============================================
+// UPDATE REACTIVE USER STATE
+// =============================================
 
-    user: User | null
+private updateUserState(
+  user: User | null
+): void {
 
-  ): void {
+  this.ngZone.run(() => {
 
-    this.ngZone.run(() => {
+    const previousUser =
+      this.userState();
 
-      this.userState.set(user);
+    const sessionChanged =
+      previousUser !== user ||
+      previousUser?.uid !== user?.uid;
 
-      this.userRevision.update(
-        revision => revision + 1
+    // Increment only when the authentication
+    // session changes.
+
+    if (sessionChanged) {
+
+      this.sessionGenerationState.update(
+        generation => generation + 1
       );
 
-    });
+    }
 
-  }
+    this.userState.set(user);
+
+    // Profile revisions remain independent
+    // of authentication session generations.
+
+    this.userRevision.update(
+      revision => revision + 1
+    );
+
+  });
+
+}
+
 
 
   // =============================================

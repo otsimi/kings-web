@@ -1,145 +1,218 @@
-
 import { inject } from '@angular/core';
 
 import {
+  HttpErrorResponse,
   HttpInterceptorFn,
-  HttpErrorResponse
+  HttpEvent,
 } from '@angular/common/http';
 
 import {
+  Observable,
   defer,
   from,
   switchMap,
   catchError,
-  throwError
+  throwError,
+  tap,
 } from 'rxjs';
 
-import { AuthService } from '../auth.service';
+import {
+  AuthRecoveryService,
+  AuthRecoveryError,
+} from '../auth-recovery.service';
 
-import { SKIP_AUTH } from '../tokens/http-context.tokens';
+import {
+  SKIP_AUTH,
+  RETRY_ON_UNAUTHORIZED,
+} from '../tokens/http-context.tokens';
 
 import { environment } from '../../../../environments/environment';
 
+// ===========================================
+// TRUSTED BACKEND URL VALIDATION
+// ===========================================
 
-// =============================================
-// VERIFY TRUSTED BACKEND URL
-// =============================================
-
-function isBackendRequest(
-  requestUrl: string
-): boolean {
-
+function isBackendRequest(requestUrl: string): boolean {
   try {
+    const target = new URL(requestUrl);
 
-    const apiUrl = new URL(
-      environment.apiBaseUrl
-    );
+    const trustedUrls = [
+      environment.apiBaseUrl,
+      environment.payment.apiBaseUrl,
+    ];
 
-    const targetUrl = new URL(requestUrl);
+    const isLocalDevelopment =
+      !environment.production &&
+      target.protocol === 'http:' &&
+      (target.hostname === 'localhost' || target.hostname === '127.0.0.1');
 
-    const apiPath = apiUrl.pathname.replace(
-      /\/+$/,
-      ''
-    );
+    if (target.protocol !== 'https:' && !isLocalDevelopment) {
+      return false;
+    }
 
-    const isSameOrigin =
-      targetUrl.origin === apiUrl.origin;
+    if (target.username || target.password || target.hash) {
+      return false;
+    }
 
-    const isApiPath =
-      targetUrl.pathname === apiPath ||
-      targetUrl.pathname.startsWith(
-        `${apiPath}/`
+    return trustedUrls.some((configuredUrl) => {
+      const base = new URL(configuredUrl);
+
+      const basePath = base.pathname.replace(/\/+$/, '');
+
+      return (
+        target.origin === base.origin &&
+        (target.pathname === basePath ||
+          target.pathname.startsWith(`${basePath}/`))
       );
-
-    return isSameOrigin && isApiPath;
-
+    });
   } catch {
-
     return false;
-
   }
-
 }
 
+// ===========================================
+// AUTHENTICATION ERROR FACTORY
+// ===========================================
 
-// =============================================
+function createAuthenticationError(
+  url: string,
+  error: AuthRecoveryError
+): HttpErrorResponse {
+  return new HttpErrorResponse({
+    status: 401,
+
+    statusText: 'Unauthorized',
+
+    url,
+
+    error: {
+      success: false,
+
+      code: error.code,
+
+      message: error.message,
+    },
+  });
+}
+
+// ===========================================
 // AUTHENTICATION INTERCEPTOR
-// =============================================
+// ===========================================
 
-export const authInterceptor: HttpInterceptorFn = (
-  request,
-  next
-) => {
+export const authInterceptor: HttpInterceptorFn = (request, next) => {
+  const authRecoveryService = inject(AuthRecoveryService);
 
-  const authService = inject(AuthService);
+  // =========================================
+  // BYPASS NON-BACKEND REQUESTS
+  // =========================================
 
-
-  // ===========================================
-  // IGNORE EXTERNAL AND PUBLIC REQUESTS
-  // ===========================================
-
-  if (
-    !isBackendRequest(request.url) ||
-    request.context.get(SKIP_AUTH)
-  ) {
-
+  if (!isBackendRequest(request.url)) {
     return next(request);
-
   }
 
+  // =========================================
+  // BYPASS PUBLIC ENDPOINTS
+  // =========================================
 
-  // ===========================================
-  // RETRIEVE FIREBASE ID TOKEN
-  // ===========================================
+  if (request.context.get(SKIP_AUTH)) {
+    return next(request);
+  }
 
-  return defer(() =>
-    from(authService.getAuthToken())
-  ).pipe(
+  // =========================================
+  // CONTROL AUTOMATIC RETRY
+  // =========================================
 
-    catchError(() => {
+  const retryAllowed =
+    request.context.get(RETRY_ON_UNAUTHORIZED) &&
+    (request.method === 'GET' || request.method === 'HEAD');
 
-      return throwError(() =>
-        new HttpErrorResponse({
+  // =========================================
+  // CAPTURE AUTHENTICATION SESSION
+  // =========================================
 
-          status: 401,
+  return defer(() => from(authRecoveryService.captureSession())).pipe(
+    switchMap((session) => {
+      // =====================================
+      // EXECUTE AUTHENTICATED REQUEST
+      // =====================================
 
-          statusText: 'Unauthorized',
+      const executeRequest = (
+        token: string
+      ): Observable<HttpEvent<unknown>> => {
+        return defer(() => {
+          authRecoveryService.assertCurrentSession(session);
 
-          url: request.url,
+          const authenticatedRequest = request.clone({
+            setHeaders: {
+              Authorization: `Bearer ${token}`,
+            },
 
-          error: {
-            success: false,
-            code: 'AUTH_REQUIRED',
-            message: 'Unable to authenticate. Please sign in again.'
-          }
+            withCredentials: false,
+          });
 
-        })
+          return next(authenticatedRequest).pipe(
+            tap(() => {
+              authRecoveryService.assertCurrentSession(session);
+            })
+          );
+        });
+      };
+
+      // =====================================
+      // RETRIEVE FIREBASE TOKEN
+      // =====================================
+
+      return defer(() => from(authRecoveryService.getToken(session))).pipe(
+        switchMap((token) =>
+          executeRequest(token).pipe(
+            catchError((error) => {
+              // =============================
+              // VALIDATE CUSTOMER SESSION
+              // =============================
+
+              authRecoveryService.assertCurrentSession(session);
+
+              // =============================
+              // CHECK RETRY ELIGIBILITY
+              // =============================
+
+              if (
+                !(error instanceof HttpErrorResponse) ||
+                error.status !== 401 ||
+                !retryAllowed
+              ) {
+                return throwError(() => error);
+              }
+
+              // =============================
+              // REFRESH FIREBASE TOKEN
+              // =============================
+
+              return defer(() =>
+                from(authRecoveryService.refreshToken(session))
+              ).pipe(
+                // ===========================
+                // RETRY ONCE ONLY
+                // ===========================
+
+                switchMap((refreshedToken) => executeRequest(refreshedToken))
+              );
+            })
+          )
+        )
       );
-
     }),
 
+    // =======================================
+    // NORMALIZE AUTHENTICATION ERRORS
+    // =======================================
 
-    // =========================================
-    // ATTACH TOKEN AND FORWARD REQUEST
-    // =========================================
+    catchError((error) => {
+      if (error instanceof AuthRecoveryError) {
+        return throwError(() => createAuthenticationError(request.url, error));
+      }
 
-    switchMap((token) => {
-
-      const authenticatedRequest =
-        request.clone({
-
-          setHeaders: {
-
-            Authorization: `Bearer ${token}`
-
-          }
-
-        });
-
-      return next(authenticatedRequest);
-
+      return throwError(() => error);
     })
-
   );
-
 };

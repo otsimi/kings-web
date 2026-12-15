@@ -2,199 +2,258 @@ import { inject, Injectable } from '@angular/core';
 
 import { environment } from '../../../environments/environment';
 
-import { AuthService } from './auth.service';
+import {
+  AuthRecoveryService,
+  AuthRecoveryError,
+} from './auth-recovery.service';
+
+import {
+  AuthenticatedFetchService,
+  AuthenticatedFetchError,
+} from './authenticated-fetch.service';
 
 import {
   PAYMENT_REFERENCE_PATTERN,
   PaymentVerificationData,
   PaymentVerificationError,
   PaymentVerificationOutcome,
-  PaymentVerificationRequest
+  PaymentVerificationRequest,
 } from './models/payment-verification.model';
 
-
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class PaymentVerificationService {
-
-  private readonly authService = inject(AuthService);
-
+  private readonly authRecoveryService = inject(AuthRecoveryService);
+  private readonly authenticatedFetchService = inject(
+    AuthenticatedFetchService
+  );
   private readonly paymentConfig = environment.payment;
 
   private readonly requestTimeout = 60000;
 
-  private readonly validOutcomes =
-    new Set<PaymentVerificationOutcome>([
-      'verified',
-      'already_verified',
-      'pending',
-      'failed',
-      'abandoned',
-      'reversed'
-    ]);
-
+  private readonly validOutcomes = new Set<PaymentVerificationOutcome>([
+    'verified',
+    'already_verified',
+    'pending',
+    'failed',
+    'abandoned',
+    'reversed',
+  ]);
 
   // ==========================================
   // VERIFY PAYMENT
   // ==========================================
 
-  async verifyPayment(
-    reference: string
-  ): Promise<PaymentVerificationData> {
+  // ==========================================
+  // VERIFY PAYMENT
+  // ==========================================
+
+  async verifyPayment(reference: string): Promise<PaymentVerificationData> {
+    // ========================================
+    // VALIDATE CONFIGURATION AND REFERENCE
+    // ========================================
 
     this.validateConfiguration();
 
     this.validateReference(reference);
 
-    await this.authService.waitUntilReady();
+    // ========================================
+    // REQUEST TIMEOUT
+    // ========================================
 
-    const originalUid = this.authService.userId();
-
-    if (
-      !this.authService.isAuthenticated() ||
-      !originalUid
-    ) {
-      throw new PaymentVerificationError(
-        'Please sign in to verify your payment.',
-        'AUTHENTICATION_REQUIRED',
-        401
-      );
-    }
-
-    let token: string | null;
+    const signal = AbortSignal.timeout(this.requestTimeout);
 
     try {
+      // ======================================
+      // CAPTURE AUTHENTICATION SESSION
+      // ======================================
 
-      token = await this.authService.getAuthToken(true);
+      const session = await this.authRecoveryService.captureSession();
 
-    } catch {
+      signal.throwIfAborted();
 
-      throw new PaymentVerificationError(
-        'Your session could not be authenticated. Please sign in again.',
-        'AUTHENTICATION_REQUIRED',
-        401
-      );
+      this.authRecoveryService.assertCurrentSession(session);
 
-    }
+      // ======================================
+      // PREPARE PAYMENT VERIFICATION REQUEST
+      // ======================================
 
-    if (
-      !token ||
-      this.authService.userId() !== originalUid
-    ) {
-      throw new PaymentVerificationError(
-        'Please sign in to continue.',
-        'AUTHENTICATION_REQUIRED',
-        401
-      );
-    }
+      const requestBody: PaymentVerificationRequest = {
+        reference,
+      };
 
-    const requestBody: PaymentVerificationRequest = {
-      reference
-    };
+      const endpoint =
+        `${this.paymentConfig.apiBaseUrl.replace(/\/+$/, '')}` +
+        '/api/payments/verify';
 
-    const endpoint =
-      `${this.paymentConfig.apiBaseUrl.replace(/\/+$/, '')}` +
-      '/api/payments/verify';
+      // ======================================
+      // EXECUTE AUTHENTICATED REQUEST
+      // ======================================
 
-    let response: Response;
-
-    try {
-
-      response = await fetch(endpoint, {
-
+      const response = await this.authenticatedFetchService.request(endpoint, {
         method: 'POST',
-
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/json'
-        },
 
         body: JSON.stringify(requestBody),
 
-        cache: 'no-store',
+        retryOnUnauthorized: true,
 
-        credentials: 'omit',
+        timeoutMs: this.requestTimeout,
 
-        redirect: 'error',
-
-        signal: AbortSignal.timeout(
-          this.requestTimeout
-        )
-
+        signal,
       });
 
-    } catch {
+      // ======================================
+      // VALIDATE AUTHENTICATION SESSION
+      // ======================================
+
+      this.authRecoveryService.assertCurrentSession(session);
+
+      signal.throwIfAborted();
+
+      // ======================================
+      // HANDLE PERSISTENT AUTHENTICATION ERROR
+      // ======================================
+
+      if (response.status === 401) {
+        if (response.body) {
+          void response.body.cancel().catch(() => {});
+        }
+
+        throw new PaymentVerificationError(
+          'Your session could not be authenticated. Please sign in again.',
+          'AUTHENTICATION_REQUIRED',
+          401
+        );
+      }
+
+      // ======================================
+      // PARSE BACKEND RESPONSE
+      // ======================================
+
+      let payload: unknown;
+
+      try {
+        payload = await response.json();
+      } catch {
+        signal.throwIfAborted();
+
+        this.authRecoveryService.assertCurrentSession(session);
+
+        throw new PaymentVerificationError(
+          'The payment service returned an invalid response.',
+          'INVALID_SERVER_RESPONSE',
+          response.status
+        );
+      }
+
+      // ======================================
+      // FINAL SESSION VALIDATION
+      // ======================================
+
+      signal.throwIfAborted();
+
+      this.authRecoveryService.assertCurrentSession(session);
+
+      // ======================================
+      // HANDLE BACKEND ERRORS
+      // ======================================
+
+      if (!response.ok) {
+        throw this.createResponseError(payload, response.status);
+      }
+
+      // ======================================
+      // VALIDATE SUCCESS RESPONSE
+      // ======================================
+
+      if (!this.isRecord(payload) || payload['success'] !== true) {
+        throw new PaymentVerificationError(
+          'The payment verification response is invalid.',
+          'INVALID_SERVER_RESPONSE',
+          response.status
+        );
+      }
+
+      // ======================================
+      // RETURN VALIDATED PAYMENT DATA
+      // ======================================
+
+      return this.validateVerificationData(payload['data'], reference);
+    } catch (error) {
+      // ======================================
+      // PRESERVE EXISTING PAYMENT ERRORS
+      // ======================================
+
+      if (error instanceof PaymentVerificationError) {
+        throw error;
+      }
+
+      // ======================================
+      // HANDLE AUTHENTICATION RECOVERY ERRORS
+      // ======================================
+
+      if (error instanceof AuthRecoveryError) {
+        throw new PaymentVerificationError(
+          error.message,
+          'AUTHENTICATION_REQUIRED',
+          401
+        );
+      }
+
+      // ======================================
+      // HANDLE REQUEST TIMEOUT
+      // ======================================
+
+      if (
+        signal.aborted ||
+        (error instanceof AuthenticatedFetchError &&
+          error.code === 'REQUEST_TIMEOUT')
+      ) {
+        throw new PaymentVerificationError(
+          'Payment verification timed out. Please retry verification without making another payment.',
+          'NETWORK_ERROR'
+        );
+      }
+
+      // ======================================
+      // HANDLE AUTHENTICATED FETCH ERRORS
+      // ======================================
+
+      if (error instanceof AuthenticatedFetchError) {
+        if (
+          error.code === 'UNTRUSTED_API_URL' ||
+          error.code === 'INVALID_REQUEST'
+        ) {
+          throw new PaymentVerificationError(
+            'Payment service configuration is invalid.',
+            'PAYMENT_CONFIGURATION_ERROR',
+            503
+          );
+        }
+
+        throw new PaymentVerificationError(
+          'We could not reach the payment verification service. Please retry verification.',
+          'NETWORK_ERROR'
+        );
+      }
+
+      // ======================================
+      // HANDLE UNEXPECTED ERRORS
+      // ======================================
 
       throw new PaymentVerificationError(
-        'We could not reach the payment verification service. Please retry.',
+        'Unable to confirm your payment at this time. Please retry verification.',
         'NETWORK_ERROR'
       );
-
     }
-
-    let payload: unknown;
-
-    try {
-
-      payload = await response.json();
-
-    } catch {
-
-      throw new PaymentVerificationError(
-        'The payment service returned an invalid response.',
-        'INVALID_SERVER_RESPONSE',
-        response.status
-      );
-
-    }
-
-    if (
-      this.authService.userId() !== originalUid ||
-      !this.authService.isAuthenticated()
-    ) {
-      throw new PaymentVerificationError(
-        'Your authentication session has changed.',
-        'AUTHENTICATION_REQUIRED',
-        401
-      );
-    }
-
-    if (!response.ok) {
-
-      throw this.createResponseError(
-        payload,
-        response.status
-      );
-
-    }
-
-    if (
-      !this.isRecord(payload) ||
-      payload['success'] !== true
-    ) {
-      throw new PaymentVerificationError(
-        'The payment verification response is invalid.',
-        'INVALID_SERVER_RESPONSE',
-        response.status
-      );
-    }
-
-    return this.validateVerificationData(
-      payload['data'],
-      reference
-    );
-
   }
-
 
   // ==========================================
   // VALIDATE SANDBOX CONFIGURATION
   // ==========================================
 
   private validateConfiguration(): void {
-
     if (
       !this.paymentConfig.sandboxEnabled ||
       this.paymentConfig.mode !== 'test'
@@ -209,31 +268,20 @@ export class PaymentVerificationService {
     let url: URL;
 
     try {
-
-      url = new URL(
-        this.paymentConfig.apiBaseUrl
-      );
-
+      url = new URL(this.paymentConfig.apiBaseUrl);
     } catch {
-
       throw new PaymentVerificationError(
         'Payment service configuration is invalid.',
         'PAYMENT_CONFIGURATION_ERROR',
         503
       );
-
     }
 
     const isLocalhost =
-      url.hostname === 'localhost' ||
-      url.hostname === '127.0.0.1';
+      url.hostname === 'localhost' || url.hostname === '127.0.0.1';
 
     const validProtocol =
-      url.protocol === 'https:' ||
-      (
-        url.protocol === 'http:' &&
-        isLocalhost
-      );
+      url.protocol === 'https:' || (url.protocol === 'http:' && isLocalhost);
 
     if (
       !validProtocol ||
@@ -249,18 +297,13 @@ export class PaymentVerificationService {
         503
       );
     }
-
   }
-
 
   // ==========================================
   // VALIDATE TRANSACTION REFERENCE
   // ==========================================
 
-  private validateReference(
-    reference: string
-  ): void {
-
+  private validateReference(reference: string): void {
     if (
       typeof reference !== 'string' ||
       !PAYMENT_REFERENCE_PATTERN.test(reference)
@@ -271,9 +314,7 @@ export class PaymentVerificationService {
         400
       );
     }
-
   }
-
 
   // ==========================================
   // VALIDATE BACKEND RESPONSE
@@ -283,7 +324,6 @@ export class PaymentVerificationService {
     value: unknown,
     expectedReference: string
   ): PaymentVerificationData {
-
     if (!this.isRecord(value)) {
       throw this.invalidResponse();
     }
@@ -292,9 +332,7 @@ export class PaymentVerificationService {
 
     if (
       typeof outcome !== 'string' ||
-      !this.validOutcomes.has(
-        outcome as PaymentVerificationOutcome
-      )
+      !this.validOutcomes.has(outcome as PaymentVerificationOutcome)
     ) {
       throw this.invalidResponse();
     }
@@ -327,16 +365,9 @@ export class PaymentVerificationService {
     }
 
     const isSuccessful =
-      outcome === 'verified' ||
-      outcome === 'already_verified';
+      outcome === 'verified' || outcome === 'already_verified';
 
-    if (
-      isSuccessful &&
-      (
-        paidAt === null ||
-        verifiedAt === null
-      )
-    ) {
+    if (isSuccessful && (paidAt === null || verifiedAt === null)) {
       throw this.invalidResponse();
     }
 
@@ -348,11 +379,9 @@ export class PaymentVerificationService {
       paymentMethod: value['paymentMethod'],
       mode: 'test',
       paidAt,
-      verifiedAt
+      verifiedAt,
     };
-
   }
-
 
   // ==========================================
   // SAFE BACKEND ERROR MAPPING
@@ -362,7 +391,6 @@ export class PaymentVerificationService {
     payload: unknown,
     status: number
   ): PaymentVerificationError {
-
     let code = 'PAYMENT_VERIFICATION_FAILED';
 
     if (
@@ -418,46 +446,24 @@ export class PaymentVerificationService {
       code,
       status
     );
-
   }
 
-
-  private isRecord(
-    value: unknown
-  ): value is Record<string, unknown> {
-
-    return (
-      typeof value === 'object' &&
-      value !== null &&
-      !Array.isArray(value)
-    );
-
+  private isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
   }
 
-
-  private isNullableTimestamp(
-    value: unknown
-  ): value is string | null {
-
+  private isNullableTimestamp(value: unknown): value is string | null {
     return (
       value === null ||
-      (
-        typeof value === 'string' &&
-        Number.isFinite(Date.parse(value))
-      )
+      (typeof value === 'string' && Number.isFinite(Date.parse(value)))
     );
-
   }
 
-
   private invalidResponse(): PaymentVerificationError {
-
     return new PaymentVerificationError(
       'The payment service returned unexpected transaction information.',
       'INVALID_SERVER_RESPONSE',
       502
     );
-
   }
-
 }
