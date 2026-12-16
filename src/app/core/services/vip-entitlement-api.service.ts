@@ -1,9 +1,10 @@
-
 import { Injectable, inject } from '@angular/core';
 
 import { environment } from '../../../environments/environment';
 
-import { AuthService } from './auth.service';
+import { AuthenticatedFetchService } from './authenticated-fetch.service';
+
+import { AuthRecoveryService } from './auth-recovery.service';
 
 import {
   VipEntitlement,
@@ -14,9 +15,11 @@ import {
   providedIn: 'root'
 })
 export class VipEntitlementApiService {
+private readonly authRecoveryService = 
+inject(AuthRecoveryService);
 
-  private readonly authService =
-    inject(AuthService);
+private readonly authenticatedFetchService = 
+inject(AuthenticatedFetchService);
 
   private readonly requestTimeoutMs = 30_000;
 
@@ -27,122 +30,157 @@ export class VipEntitlementApiService {
   // RETRIEVE VIP ENTITLEMENT
   // ==========================================
 
-  async getVipEntitlement(
-    signal?: AbortSignal
-  ): Promise<VipEntitlement> {
+  
+// ==========================================
+// RETRIEVE VIP ENTITLEMENT
+// ==========================================
 
-    const controller = new AbortController();
+async getVipEntitlement(
+  signal?: AbortSignal
+): Promise<VipEntitlement> {
 
-    const abortRequest = () => controller.abort();
+  const controller = new AbortController();
 
-    signal?.addEventListener(
-      'abort',
-      abortRequest,
-      { once: true }
-    );
+  const abortRequest = (): void => {
+    controller.abort();
+  };
 
-    if (signal?.aborted) {
-      controller.abort();
-    }
+  signal?.addEventListener(
+    'abort',
+    abortRequest,
+    { once: true }
+  );
 
-    const timeout = setTimeout(
-      abortRequest,
-      this.requestTimeoutMs
-    );
+  if (signal?.aborted) {
+    controller.abort();
+  }
 
-    try {
+  const timeout = setTimeout(
+    abortRequest,
+    this.requestTimeoutMs
+  );
 
-      const expectedUid =
-        this.authService.userId();
+  try {
 
-      if (!expectedUid) {
-        throw new Error(
-          'Authentication is required.'
-        );
-      }
+    // ======================================
+    // VALIDATE REQUEST STATE
+    // ======================================
 
-      const token =
-        await this.authService.getAuthToken(true);
+    controller.signal.throwIfAborted();
 
-      if (
-        controller.signal.aborted ||
-        this.authService.userId() !== expectedUid
-      ) {
-        throw new Error(
-          'Authentication session changed.'
-        );
-      }
 
-      if (!token) {
-        throw new Error(
-          'Unable to authenticate your session.'
-        );
-      }
+    // ======================================
+    // CAPTURE AUTHENTICATION SESSION
+    // ======================================
 
-      const response = await fetch(
+    const session =
+      await this.authRecoveryService
+        .captureSession();
+
+    controller.signal.throwIfAborted();
+
+    this.authRecoveryService
+      .assertCurrentSession(session);
+
+
+    // ======================================
+    // EXECUTE AUTHENTICATED REQUEST
+    // ======================================
+
+    const response =
+      await this.authenticatedFetchService.request(
         this.endpoint,
         {
           method: 'GET',
 
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: 'application/json'
-          },
+          retryOnUnauthorized: true,
 
-          cache: 'no-store',
-
-          credentials: 'omit',
-
-          redirect: 'error',
+          timeoutMs: this.requestTimeoutMs,
 
           signal: controller.signal
         }
       );
 
-      if (
-        response.status === 401 ||
-        response.status === 403
-      ) {
-        throw new Error(
-          'Your session could not be authenticated.'
-        );
-      }
 
-      if (!response.ok) {
-        throw new Error(
-          'VIP access could not be verified.'
-        );
-      }
+    // ======================================
+    // VALIDATE AUTHENTICATION SESSION
+    // ======================================
 
-      const payload: unknown =
-        await response.json();
+    this.authRecoveryService
+      .assertCurrentSession(session);
 
-      const entitlement =
-        this.parseResponse(payload);
+    controller.signal.throwIfAborted();
 
-      if (
-        controller.signal.aborted ||
-        this.authService.userId() !== expectedUid
-      ) {
-        throw new Error(
-          'Authentication session changed.'
-        );
-      }
 
-      return entitlement;
+    // ======================================
+    // HANDLE AUTHENTICATION FAILURE
+    // ======================================
 
-    } finally {
+    if (
+      response.status === 401 ||
+      response.status === 403
+    ) {
 
-      clearTimeout(timeout);
-
-      signal?.removeEventListener(
-        'abort',
-        abortRequest
+      throw new Error(
+        'Your session could not be authenticated.'
       );
 
     }
 
+
+    // ======================================
+    // HANDLE BACKEND FAILURE
+    // ======================================
+
+    if (!response.ok) {
+
+      throw new Error(
+        'VIP access could not be verified.'
+      );
+
+    }
+
+
+    // ======================================
+    // PARSE BACKEND RESPONSE
+    // ======================================
+
+    const payload: unknown =
+      await response.json();
+
+    const entitlement =
+      this.parseResponse(payload);
+
+
+    // ======================================
+    // FINAL SESSION VALIDATION
+    // ======================================
+
+    controller.signal.throwIfAborted();
+
+    this.authRecoveryService
+      .assertCurrentSession(session);
+
+
+    // ======================================
+    // RETURN VALIDATED ENTITLEMENT
+    // ======================================
+
+    return entitlement;
+
+  } finally {
+
+    clearTimeout(timeout);
+
+    signal?.removeEventListener(
+      'abort',
+      abortRequest
+    );
+
   }
+
+}
+
 
   // ==========================================
   // VALIDATE BACKEND RESPONSE

@@ -2,6 +2,17 @@ import type {
   AdvertisementConfiguration
 } from '../models/advertisement.model';
 
+import {
+  environment
+} from '../../../../environments/environment';
+
+
+// =============================================
+// ADVERTISEMENT ACTIVATION
+// =============================================
+
+const LIVE_ADS_APPROVED = false;
+
 
 // =============================================
 // GLOBAL ADVERTISEMENT CONFIGURATION
@@ -9,18 +20,23 @@ import type {
 
 export const AD_CONFIG = {
 
-  enabled: true,
+  enabled:
+    !environment.production || LIVE_ADS_APPROVED,
 
-  mode: 'placeholder',
+  mode: environment.production
+    ? LIVE_ADS_APPROVED
+      ? 'live'
+      : 'disabled'
+    : 'placeholder',
 
-  
+
   // ===========================================
   // GOOGLE ADSENSE
   // ===========================================
 
   adsense: {
 
-    publisherId: '',
+    publisherId: 'pub-1676660293658637',
 
     slots: {
 
