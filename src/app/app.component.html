@@ -11,9 +11,11 @@
 
   </a>
 
+
   <!-- Application header -->
 
   <app-header />
+
 
   <!-- Dynamic page content -->
 
@@ -23,13 +25,23 @@
     class="app-main"
     tabindex="-1">
 
-    <router-outlet />
+    @if (showMaintenance()) {
+
+      <app-maintenance />
+
+    } @else {
+
+      <router-outlet />
+
+    }
 
   </main>
+
 
   <!-- Application footer -->
 
   <app-footer />
+
 
   <!-- Mobile bottom navigation -->
 

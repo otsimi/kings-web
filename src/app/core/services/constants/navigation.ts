@@ -76,7 +76,7 @@ export interface NavigationItem {
     },
     {
       label: 'Support',
-      route: '/contact',
+      route: '/support',
       icon: 'mail'
     }
   ];

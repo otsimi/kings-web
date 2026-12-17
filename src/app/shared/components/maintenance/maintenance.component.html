@@ -1,0 +1,130 @@
+<div class="maintenance-page container">
+
+    <section
+      class="maintenance-card"
+      aria-labelledby="maintenance-title">
+  
+      <!-- MAINTENANCE ICON -->
+  
+      <div class="maintenance-icon">
+  
+        <lucide-icon
+          [img]="Wrench"
+          [size]="42"
+          aria-hidden="true" />
+  
+      </div>
+  
+  
+      <!-- STATUS -->
+  
+      <div class="maintenance-status">
+  
+        <span class="status-dot"></span>
+  
+        TEMPORARILY UNAVAILABLE
+  
+      </div>
+  
+  
+      <!-- HEADING -->
+  
+      <h1 id="maintenance-title">
+  
+        We'll Be
+  
+        <span>Back Shortly.</span>
+  
+      </h1>
+  
+  
+      <!-- DYNAMIC MESSAGE -->
+  
+      <p
+        class="maintenance-message"
+        aria-live="polite">
+  
+        {{ maintenanceMessage() }}
+  
+      </p>
+  
+  
+      <!-- AVAILABILITY INFORMATION -->
+  
+      <div class="maintenance-information">
+  
+        <lucide-icon
+          [img]="Clock"
+          [size]="20" />
+  
+        <span>
+  
+          Normal services will resume once
+          maintenance is complete.
+  
+        </span>
+  
+      </div>
+  
+  
+      <!-- ACTIONS -->
+  
+      <div class="maintenance-actions">
+  
+        <button
+          type="button"
+          class="maintenance-primary-button"
+          (click)="checkAvailability()">
+  
+          <lucide-icon
+            [img]="RefreshCw"
+            [size]="19" />
+  
+          Check Availability
+  
+        </button>
+  
+        <a
+          routerLink="/support"
+          class="maintenance-secondary-button">
+  
+          <lucide-icon
+            [img]="Headset"
+            [size]="19" />
+  
+          Contact Support
+  
+        </a>
+  
+      </div>
+  
+  
+      <!-- SECURITY INFORMATION -->
+  
+      <div class="maintenance-footer">
+  
+        <lucide-icon
+          [img]="ShieldCheck"
+          [size]="20" />
+  
+        <p>
+  
+          Maintenance does not cancel your
+          existing VIP entitlement. Its normal
+          expiry time still applies.
+  
+        </p>
+  
+      </div>
+  
+    </section>
+  
+    <p class="maintenance-thank-you">
+  
+      Thank you for your patience and
+      continued support.
+  
+    </p>
+  
+  </div>
+  

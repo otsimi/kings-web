@@ -1,0 +1,321 @@
+:host {
+    display: block;
+    min-width: 0;
+  }
+  
+  
+  // PAGE CONTAINER
+  
+  .maintenance-page {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  
+    min-height: 65vh;
+    padding-block: 40px;
+  
+    box-sizing: border-box;
+  }
+  
+  
+  // MAINTENANCE CARD
+  
+  .maintenance-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  
+    width: 100%;
+    max-width: 760px;
+  
+    padding: 48px 40px;
+  
+    border: 1px solid #302710;
+    border-radius: 24px;
+  
+    background: radial-gradient(
+      ellipse at top,
+      #251d0a,
+      #111111 60%
+    );
+  
+    color: #ffffff;
+    text-align: center;
+  
+    box-shadow: var(--shadow-lg);
+    box-sizing: border-box;
+  }
+  
+  
+  // ICON
+  
+  .maintenance-icon {
+    display: grid;
+    place-items: center;
+  
+    width: 92px;
+    height: 92px;
+  
+    margin-bottom: 24px;
+  
+    border: 1px solid #594615;
+    border-radius: 50%;
+  
+    background: #302710;
+    color: #ffb908;
+  }
+  
+  
+  // STATUS
+  
+  .maintenance-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  
+    gap: 8px;
+  
+    padding: 8px 12px;
+  
+    border: 1px solid #594615;
+    border-radius: 6px;
+  
+    background: #211b0c;
+    color: #ffb908;
+  
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+  
+  .status-dot {
+    width: 8px;
+    height: 8px;
+  
+    flex-shrink: 0;
+  
+    border-radius: 50%;
+    background: #ffb908;
+  }
+  
+  
+  // HEADING
+  
+  .maintenance-card h1 {
+    margin: 24px 0 16px;
+  
+    font-size: clamp(30px, 5vw, 46px);
+    font-weight: 800;
+    line-height: 1.2;
+  
+    span {
+      color: #ffb908;
+    }
+  }
+  
+  
+  // MESSAGE
+  
+  .maintenance-message {
+    max-width: 540px;
+  
+    margin: 0;
+  
+    color: #d1d5db;
+  
+    font-size: 15px;
+    line-height: 1.8;
+  
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+  
+  
+  // AVAILABILITY INFORMATION
+  
+  .maintenance-information {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  
+    gap: 10px;
+  
+    margin-top: 24px;
+  
+    color: #a3a3a3;
+  
+    font-size: 13px;
+    line-height: 1.6;
+  
+    lucide-icon {
+      flex-shrink: 0;
+      color: #ffb908;
+    }
+  }
+  
+  
+  // ACTIONS
+  
+  .maintenance-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+  
+    gap: 12px;
+  
+    margin-top: 32px;
+  }
+  
+  .maintenance-primary-button,
+  .maintenance-secondary-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  
+    gap: 10px;
+  
+    min-height: 46px;
+    padding: 12px 22px;
+  
+    border: 1px solid transparent;
+    border-radius: 9px;
+  
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+  
+    text-decoration: none;
+    cursor: pointer;
+  
+    transition:
+      background 180ms ease,
+      border-color 180ms ease;
+  }
+  
+  .maintenance-primary-button {
+    background: #ffb908;
+    color: #111111;
+  
+    &:hover {
+      background: #ffc638;
+    }
+  }
+  
+  .maintenance-secondary-button {
+    border-color: #66521f;
+  
+    background: transparent;
+    color: #ffb908;
+  
+    &:hover {
+      background: #302710;
+      border-color: #ffb908;
+    }
+  }
+  
+  
+  // FOOTER
+  
+  .maintenance-footer {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+  
+    gap: 10px;
+  
+    width: 100%;
+  
+    margin-top: 32px;
+    padding-top: 24px;
+  
+    border-top: 1px solid #333333;
+  
+    color: #a3a3a3;
+  
+    lucide-icon {
+      flex-shrink: 0;
+      color: #ffb908;
+    }
+  
+    p {
+      margin: 0;
+  
+      font-size: 12px;
+      line-height: 1.7;
+    }
+  }
+  
+  .maintenance-thank-you {
+    margin: 24px 0 0;
+  
+    color: var(--tip-secondary-text);
+  
+    font-size: 13px;
+    text-align: center;
+  }
+  
+  
+  // ACCESSIBILITY
+  
+  .maintenance-primary-button:focus-visible,
+  .maintenance-secondary-button:focus-visible {
+    outline: 2px solid #ffb908;
+    outline-offset: 4px;
+  }
+  
+  
+  // MOBILE RESPONSIVENESS
+  
+  @media (max-width: 767px) {
+  
+    .maintenance-page {
+      min-height: 60vh;
+      padding-block: 24px;
+    }
+  
+    .maintenance-card {
+      padding: 32px 20px;
+      border-radius: 18px;
+    }
+  
+    .maintenance-icon {
+      width: 76px;
+      height: 76px;
+    }
+  
+    .maintenance-status {
+      font-size: 9px;
+      letter-spacing: .5px;
+    }
+  
+    .maintenance-message {
+      font-size: 14px;
+    }
+  
+    .maintenance-actions {
+      flex-direction: column;
+      width: 100%;
+    }
+  
+    .maintenance-primary-button,
+    .maintenance-secondary-button {
+      width: 100%;
+      box-sizing: border-box;
+    }
+  
+    .maintenance-footer {
+      text-align: left;
+    }
+  
+  }
+  
+  @media (prefers-reduced-motion: reduce) {
+  
+    .maintenance-primary-button,
+    .maintenance-secondary-button {
+      transition: none;
+    }
+  
+  }
+  

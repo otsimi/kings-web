@@ -114,7 +114,9 @@ export const AD_CONFIG = {
 
     '/register',
 
-    '/forgot-password'
+    '/forgot-password',
+
+    '/support'
 
   ]
 

@@ -1,454 +1,455 @@
 <header class="site-header">
 
-    <div class="container header-container">
-  
-      <!-- Application branding -->
-  
-      <a
-        routerLink="/"
-        class="brand"
-        aria-label="Kings Predictions home"
-        (click)="closeMenus()">
-  
-        <div class="brand-logo">
-  
-          <lucide-icon
-            [img]="Crown"
-            [size]="28">
-          </lucide-icon>
-  
-        </div>
-  
-        <div class="brand-content">
-  
-          <span class="brand-name">
-            KINGS PREDICTIONS
-          </span>
-  
-          <span class="brand-tagline">
-            Daily Match Insights
-          </span>
-  
-        </div>
-  
-      </a>
-  
-      <!-- Desktop navigation -->
-  
-      <nav
-        class="desktop-navigation"
-        aria-label="Main navigation">
-  
-        <a
-          routerLink="/"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          ariaCurrentWhenActive="page"
-          class="nav-link">
-  
-          Home
-  
-        </a>
-  
-        <!-- Prediction categories dropdown -->
-  
-        <div class="nav-dropdown">
-  
-          <button
-            type="button"
-            class="nav-link dropdown-trigger"
-            [class.active]="isPredictionsActive()"
-            [attr.aria-expanded]="predictionsDropdownOpen()"
-            aria-controls="prediction-dropdown"
-            (click)="togglePredictionsDropdown()">
-  
-            Predictions
-  
-            <lucide-icon
-              [img]="ChevronDown"
-              [size]="16"
-              [class.rotated]="predictionsDropdownOpen()">
-            </lucide-icon>
-  
-          </button>
-  
-          @if (predictionsDropdownOpen()) {
-  
-            <div
-              id="prediction-dropdown"
-              class="dropdown-panel fade-in">
-  
-              <span class="dropdown-heading">
-                Prediction Categories
-              </span>
-  
-              @for (
-                item of predictionNavigation;
-                track item.route
-              ) {
-  
-                <a
-                  [routerLink]="item.route"
-                  routerLinkActive="dropdown-active"
-                  ariaCurrentWhenActive="page"
-                  class="dropdown-item"
-                  (click)="closeMenus()">
-  
-                  <span class="dropdown-icon">
-  
-                    <lucide-icon
-                      [img]="getIcon(item.icon)"
-                      [size]="19">
-                    </lucide-icon>
-  
-                  </span>
-  
-                  <span>{{ item.label }}</span>
-  
-                  <lucide-icon
-                    class="dropdown-arrow"
-                    [img]="ChevronRight"
-                    [size]="16">
-                  </lucide-icon>
-  
-                </a>
-  
-              }
-  
-            </div>
-  
-          }
-  
-        </div>
-  
-        <a
-          routerLink="/results"
-          routerLinkActive="active"
-          ariaCurrentWhenActive="page"
-          class="nav-link">
-  
-          Results
-  
-        </a>
-  
-        <a
-          routerLink="/contact"
-          routerLinkActive="active"
-          ariaCurrentWhenActive="page"
-          class="nav-link">
-  
-          Support
-  
-        </a>
-        <a
-        routerLink="/vip"
-        routerLinkActive="vip-route-active"
-        class="header-vip-button"
-        [class.vip-active]="hasVipAccess()">
-      
+  <div class="container header-container">
+
+    <!-- Application branding -->
+
+    <a
+      routerLink="/"
+      class="brand"
+      aria-label="Kings Predictions home"
+      (click)="closeMenus()">
+
+      <div class="brand-logo">
+
         <lucide-icon
           [img]="Crown"
-          [size]="19">
+          [size]="28">
         </lucide-icon>
-      
-        {{ vipButtonText() }}
-      
-        @if (hasVipAccess()) {
-      
-          <span
-            class="vip-status-dot"
-            aria-hidden="true">
-          </span>
-      
-        }
-      
+
+      </div>
+
+      <div class="brand-content">
+
+        <span class="brand-name">
+          KINGS PREDICTIONS
+        </span>
+
+        <span class="brand-tagline">
+          Daily Match Insights
+        </span>
+
+      </div>
+
+    </a>
+
+    <!-- Desktop navigation -->
+
+    <nav
+      class="desktop-navigation"
+      aria-label="Main navigation">
+
+      <a
+        routerLink="/"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        ariaCurrentWhenActive="page"
+        class="nav-link">
+
+        Home
+
       </a>
 
-      @if (authInitialized()) {
+      <!-- Prediction categories dropdown -->
 
-        @if (isAuthenticated()) {
-      
-          <div class="header-auth">
-      
-            <a
-              routerLink="/account"
-              routerLinkActive="account-active"
-              class="header-user-name"
-              [attr.title]="displayName()"
-              (click)="closeMenus()">
-      
-              <lucide-icon
-                [img]="UserCircle"
-                [size]="19">
-              </lucide-icon>
-      
-              <span>{{ displayName() }}</span>
-      
-            </a>
-      
-            <button
-              type="button"
-              class="header-auth-button"
-              (click)="logout()">
-      
-              <lucide-icon
-                [img]="LogOut"
-                [size]="17" />
-      
-              Sign Out
-      
-            </button>
-      
-          </div>
-      
-        } @else {
-      
-          <a
-            routerLink="/login"
-            class="header-auth-button">
-      
-            <lucide-icon
-              [img]="LogIn"
-              [size]="17" />
-      
-            Sign In
-      
-          </a>
-      
-        }
-      
-      }
+      <div class="nav-dropdown">
 
-  
-      </nav>
-  
-      <!-- Mobile menu toggle -->
-  
-      <button
-        type="button"
-        class="mobile-menu-toggle"
-        [attr.aria-expanded]="mobileMenuOpen()"
-        [attr.aria-label]="
-          mobileMenuOpen() ? 'Close menu' : 'Open menu'
-        "
-        aria-controls="mobile-menu"
-        (click)="toggleMobileMenu()">
-  
-        <lucide-icon
-          [img]="mobileMenuOpen() ? X : Menu"
-          [size]="26">
-        </lucide-icon>
-  
-      </button>
-  
-    </div>
-  
-    <!-- Mobile dropdown navigation -->
-  
-    @if (mobileMenuOpen()) {
-  
-      <nav
-        id="mobile-menu"
-        class="mobile-menu fade-in"
-        aria-label="Mobile menu">
-  
-        <div class="container mobile-menu-content">
-  
-          <a
-            routerLink="/"
-            routerLinkActive="mobile-link-active"
-            [routerLinkActiveOptions]="{ exact: true }"
-            class="mobile-menu-link"
-            (click)="closeMenus()">
-  
-            <lucide-icon
-              [img]="House"
-              [size]="21">
-            </lucide-icon>
-  
-            <span>Home</span>
-  
-            <lucide-icon
-              [img]="ChevronRight"
-              [size]="17">
-            </lucide-icon>
-  
-          </a>
-  
-          <div class="mobile-menu-heading">
-            Prediction Categories
-          </div>
-  
-          @for (
-            item of predictionNavigation;
-            track item.route
-          ) {
-  
-            <a
-              [routerLink]="item.route"
-              routerLinkActive="mobile-link-active"
-              class="mobile-menu-link"
-              (click)="closeMenus()">
-  
-              <lucide-icon
-                [img]="getIcon(item.icon)"
-                [size]="21">
-              </lucide-icon>
-  
-              <span>{{ item.label }}</span>
-  
-              <lucide-icon
-                [img]="ChevronRight"
-                [size]="17">
-              </lucide-icon>
-  
-            </a>
-  
-          }
-  
-          <a
-            routerLink="/results"
-            routerLinkActive="mobile-link-active"
-            class="mobile-menu-link"
-            (click)="closeMenus()">
-  
-            <lucide-icon
-              [img]="History"
-              [size]="21">
-            </lucide-icon>
-  
-            <span>Past Results</span>
-  
-            <lucide-icon
-              [img]="ChevronRight"
-              [size]="17">
-            </lucide-icon>
-  
-          </a>
-  
-          <div class="mobile-menu-heading">
-            Information
-          </div>
-  
-          @for (
-            item of informationNavigation;
-            track item.route
-          ) {
-  
-            <a
-              [routerLink]="item.route"
-              routerLinkActive="mobile-link-active"
-              class="mobile-menu-link"
-              (click)="closeMenus()">
-  
-              <lucide-icon
-                [img]="getIcon(item.icon)"
-                [size]="21">
-              </lucide-icon>
-  
-              <span>{{ item.label }}</span>
-  
-              <lucide-icon
-                [img]="ChevronRight"
-                [size]="17">
-              </lucide-icon>
-  
-            </a>
-  
-          }
+        <button
+          type="button"
+          class="nav-link dropdown-trigger"
+          [class.active]="isPredictionsActive()"
+          [attr.aria-expanded]="predictionsDropdownOpen()"
+          aria-controls="prediction-dropdown"
+          (click)="togglePredictionsDropdown()">
 
-          @if (authInitialized()) {
+          Predictions
 
-            <div class="mobile-menu-heading">
-              My Account
-            </div>
-          
-            @if (isAuthenticated()) {
-          
+          <lucide-icon
+            [img]="ChevronDown"
+            [size]="16"
+            [class.rotated]="predictionsDropdownOpen()">
+          </lucide-icon>
+
+        </button>
+
+        @if (predictionsDropdownOpen()) {
+
+          <div
+            id="prediction-dropdown"
+            class="dropdown-panel fade-in">
+
+            <span class="dropdown-heading">
+              Prediction Categories
+            </span>
+
+            @for (
+              item of predictionNavigation;
+              track item.route
+            ) {
+
               <a
-                routerLink="/account"
-                routerLinkActive="mobile-link-active"
-                class="mobile-menu-link"
+                [routerLink]="item.route"
+                routerLinkActive="dropdown-active"
+                ariaCurrentWhenActive="page"
+                class="dropdown-item"
                 (click)="closeMenus()">
-          
+
+                <span class="dropdown-icon">
+
+                  <lucide-icon
+                    [img]="getIcon(item.icon)"
+                    [size]="19">
+                  </lucide-icon>
+
+                </span>
+
+                <span>{{ item.label }}</span>
+
                 <lucide-icon
-                  [img]="UserCircle"
-                  [size]="21">
-                </lucide-icon>
-          
-                <span>{{ displayName() }}</span>
-          
-                <lucide-icon
+                  class="dropdown-arrow"
                   [img]="ChevronRight"
-                  [size]="17">
+                  [size]="16">
                 </lucide-icon>
-          
+
               </a>
-          
-              <a
-                routerLink="/vip"
-                class="mobile-menu-link"
-                (click)="closeMenus()">
-          
-                <lucide-icon
-                  [img]="Crown"
-                  [size]="21">
-                </lucide-icon>
-          
-                <span>{{ vipButtonText() }}</span>
-          
-                @if (hasVipAccess()) {
-          
-                  <span
-                    class="vip-status-dot"
-                    aria-hidden="true">
-                  </span>
-          
-                }
-          
-              </a>
-          
-              <button
-                type="button"
-                class="mobile-menu-link mobile-logout"
-                (click)="closeMenus(); logout()">
-          
-                <lucide-icon
-                  [img]="LogOut"
-                  [size]="21">
-                </lucide-icon>
-          
-                <span>Sign Out</span>
-          
-              </button>
-          
-            } @else {
-          
-              <a
-                routerLink="/login"
-                class="mobile-menu-link"
-                (click)="closeMenus()">
-          
-                <lucide-icon
-                  [img]="LogIn"
-                  [size]="21">
-                </lucide-icon>
-          
-                <span>Sign In</span>
-          
-              </a>
-          
+
             }
-          
-          }
-  
+
+          </div>
+
+        }
+
+      </div>
+
+      <a
+        routerLink="/results"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        class="nav-link">
+
+        Results
+
+      </a>
+
+      <a
+      routerLink="/support"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+      ariaCurrentWhenActive="page"
+      class="nav-link"
+      (click)="closeMenus()">
+    
+      Support
+    
+    </a>
+      <a
+      routerLink="/vip"
+      routerLinkActive="vip-route-active"
+      class="header-vip-button"
+      [class.vip-active]="hasVipAccess()">
+    
+      <lucide-icon
+        [img]="Crown"
+        [size]="19">
+      </lucide-icon>
+    
+      {{ vipButtonText() }}
+    
+      @if (hasVipAccess()) {
+    
+        <span
+          class="vip-status-dot"
+          aria-hidden="true">
+        </span>
+    
+      }
+    
+    </a>
+
+    @if (authInitialized()) {
+
+      @if (isAuthenticated()) {
+    
+        <div class="header-auth">
+    
+          <a
+            routerLink="/account"
+            routerLinkActive="account-active"
+            class="header-user-name"
+            [attr.title]="displayName()"
+            (click)="closeMenus()">
+    
+            <lucide-icon
+              [img]="UserCircle"
+              [size]="19">
+            </lucide-icon>
+    
+            <span>{{ displayName() }}</span>
+    
+          </a>
+    
+          <button
+            type="button"
+            class="header-auth-button"
+            (click)="logout()">
+    
+            <lucide-icon
+              [img]="LogOut"
+              [size]="17" />
+    
+            Sign Out
+    
+          </button>
+    
         </div>
-  
-      </nav>
-  
+    
+      } @else {
+    
+        <a
+          routerLink="/login"
+          class="header-auth-button">
+    
+          <lucide-icon
+            [img]="LogIn"
+            [size]="17" />
+    
+          Sign In
+    
+        </a>
+    
+      }
+    
     }
 
-    
+
+    </nav>
+
+    <!-- Mobile menu toggle -->
+
+    <button
+      type="button"
+      class="mobile-menu-toggle"
+      [attr.aria-expanded]="mobileMenuOpen()"
+      [attr.aria-label]="
+        mobileMenuOpen() ? 'Close menu' : 'Open menu'
+      "
+      aria-controls="mobile-menu"
+      (click)="toggleMobileMenu()">
+
+      <lucide-icon
+        [img]="mobileMenuOpen() ? X : Menu"
+        [size]="26">
+      </lucide-icon>
+
+    </button>
+
+  </div>
+
+  <!-- Mobile dropdown navigation -->
+
+  @if (mobileMenuOpen()) {
+
+    <nav
+      id="mobile-menu"
+      class="mobile-menu fade-in"
+      aria-label="Mobile menu">
+
+      <div class="container mobile-menu-content">
+
+        <a
+          routerLink="/"
+          routerLinkActive="mobile-link-active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          class="mobile-menu-link"
+          (click)="closeMenus()">
+
+          <lucide-icon
+            [img]="House"
+            [size]="21">
+          </lucide-icon>
+
+          <span>Home</span>
+
+          <lucide-icon
+            [img]="ChevronRight"
+            [size]="17">
+          </lucide-icon>
+
+        </a>
+
+        <div class="mobile-menu-heading">
+          Prediction Categories
+        </div>
+
+        @for (
+          item of predictionNavigation;
+          track item.route
+        ) {
+
+          <a
+            [routerLink]="item.route"
+            routerLinkActive="mobile-link-active"
+            class="mobile-menu-link"
+            (click)="closeMenus()">
+
+            <lucide-icon
+              [img]="getIcon(item.icon)"
+              [size]="21">
+            </lucide-icon>
+
+            <span>{{ item.label }}</span>
+
+            <lucide-icon
+              [img]="ChevronRight"
+              [size]="17">
+            </lucide-icon>
+
+          </a>
+
+        }
+
+        <a
+          routerLink="/results"
+          routerLinkActive="mobile-link-active"
+          class="mobile-menu-link"
+          (click)="closeMenus()">
+
+          <lucide-icon
+            [img]="History"
+            [size]="21">
+          </lucide-icon>
+
+          <span>Past Results</span>
+
+          <lucide-icon
+            [img]="ChevronRight"
+            [size]="17">
+          </lucide-icon>
+
+        </a>
+
+        <div class="mobile-menu-heading">
+          Information
+        </div>
+
+        @for (
+          item of informationNavigation;
+          track item.route
+        ) {
+
+          <a
+            [routerLink]="item.route"
+            routerLinkActive="mobile-link-active"
+            class="mobile-menu-link"
+            (click)="closeMenus()">
+
+            <lucide-icon
+              [img]="getIcon(item.icon)"
+              [size]="21">
+            </lucide-icon>
+
+            <span>{{ item.label }}</span>
+
+            <lucide-icon
+              [img]="ChevronRight"
+              [size]="17">
+            </lucide-icon>
+
+          </a>
+
+        }
+
+        @if (authInitialized()) {
+
+          <div class="mobile-menu-heading">
+            My Account
+          </div>
+        
+          @if (isAuthenticated()) {
+        
+            <a
+              routerLink="/account"
+              routerLinkActive="mobile-link-active"
+              class="mobile-menu-link"
+              (click)="closeMenus()">
+        
+              <lucide-icon
+                [img]="UserCircle"
+                [size]="21">
+              </lucide-icon>
+        
+              <span>{{ displayName() }}</span>
+        
+              <lucide-icon
+                [img]="ChevronRight"
+                [size]="17">
+              </lucide-icon>
+        
+            </a>
+        
+            <a
+              routerLink="/vip"
+              class="mobile-menu-link"
+              (click)="closeMenus()">
+        
+              <lucide-icon
+                [img]="Crown"
+                [size]="21">
+              </lucide-icon>
+        
+              <span>{{ vipButtonText() }}</span>
+        
+              @if (hasVipAccess()) {
+        
+                <span
+                  class="vip-status-dot"
+                  aria-hidden="true">
+                </span>
+        
+              }
+        
+            </a>
+        
+            <button
+              type="button"
+              class="mobile-menu-link mobile-logout"
+              (click)="closeMenus(); logout()">
+        
+              <lucide-icon
+                [img]="LogOut"
+                [size]="21">
+              </lucide-icon>
+        
+              <span>Sign Out</span>
+        
+            </button>
+        
+          } @else {
+        
+            <a
+              routerLink="/login"
+              class="mobile-menu-link"
+              (click)="closeMenus()">
+        
+              <lucide-icon
+                [img]="LogIn"
+                [size]="21">
+              </lucide-icon>
+        
+              <span>Sign In</span>
+        
+            </a>
+        
+          }
+        
+        }
+
+      </div>
+
+    </nav>
+
+  }
+
   
-  </header>
-  
+
+</header>

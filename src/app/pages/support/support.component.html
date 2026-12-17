@@ -1,0 +1,263 @@
+<div class="support-page container">
+
+    <!-- SUPPORT HERO -->
+  
+    <section class="support-hero">
+  
+      <div class="hero-content">
+  
+        <div class="hero-label">
+  
+          <lucide-icon
+            [img]="Headset"
+            [size]="17" />
+  
+          CUSTOMER SUPPORT CENTRE
+  
+        </div>
+  
+        <h1>
+          How can we
+          <span>help you?</span>
+        </h1>
+  
+        <p>
+          Find answers to common questions, resolve
+          payment issues and get assistance with
+          your Kings Predictions account.
+        </p>
+  
+      </div>
+  
+      <div class="hero-icon" aria-hidden="true">
+  
+        <lucide-icon
+          [img]="Headset"
+          [size]="76" />
+  
+      </div>
+  
+    </section>
+  
+  
+    <!-- SUPPORT CATEGORIES -->
+  
+    <section class="support-section">
+  
+      <div class="section-heading">
+  
+        <h2>How can we assist you?</h2>
+  
+        <p>Select a support category.</p>
+  
+      </div>
+  
+      <div class="support-grid">
+  
+        @for (item of supportCategories; track item.title) {
+  
+          <a
+            [routerLink]="item.route"
+            class="support-card">
+  
+            <div class="support-card-icon">
+  
+              <lucide-icon
+                [img]="item.icon"
+                [size]="25" />
+  
+            </div>
+  
+            <h3>{{ item.title }}</h3>
+  
+            <p>{{ item.description }}</p>
+  
+            <div class="support-card-link">
+  
+              Learn more
+  
+              <lucide-icon
+                [img]="ArrowRight"
+                [size]="17" />
+  
+            </div>
+  
+          </a>
+  
+        }
+  
+       
+<button
+type="button"
+class="support-card contact-support-card"
+(click)="scrollToContact()">
+
+<div class="support-card-icon">
+
+  <lucide-icon
+    [img]="Mail"
+    [size]="25" />
+
+</div>
+
+<h3>Contact Support</h3>
+
+<p>Get assistance from our support team.</p>
+
+<div class="support-card-link">
+
+  Contact us
+
+  <lucide-icon
+    [img]="ArrowRight"
+    [size]="17" />
+
+</div>
+
+</button>
+
+  
+      </div>
+  
+    </section>
+  
+  
+    <!-- FAQ SECTION -->
+  
+    <section class="support-section">
+  
+      <div class="section-heading">
+  
+        <h2>Frequently Asked Questions</h2>
+  
+        <p>Quick answers to common questions.</p>
+  
+      </div>
+  
+      <div class="faq-list">
+  
+        @for (faq of faqs(); track faq.id) {
+  
+          <article
+            class="faq-item"
+            [class.faq-expanded]="expandedFaq() === faq.id">
+  
+            <h3 class="faq-heading">
+  
+              <button
+                type="button"
+                class="faq-question"
+                [id]="'faq-question-' + faq.id"
+                [attr.aria-expanded]="expandedFaq() === faq.id"
+                [attr.aria-controls]="'faq-answer-' + faq.id"
+                (click)="toggleFaq(faq.id)">
+  
+                <span>{{ faq.question }}</span>
+  
+                <lucide-icon
+                  [img]="ChevronDown"
+                  [size]="20"
+                  [class.rotated]="expandedFaq() === faq.id" />
+  
+              </button>
+  
+            </h3>
+  
+            <div
+              class="faq-answer"
+              [id]="'faq-answer-' + faq.id"
+              [attr.aria-labelledby]="'faq-question-' + faq.id"
+              [hidden]="expandedFaq() !== faq.id">
+  
+              <p>{{ faq.answer }}</p>
+  
+            </div>
+  
+          </article>
+  
+        }
+  
+      </div>
+  
+    </section>
+  
+  
+    <!-- CONTACT SUPPORT -->
+  
+    <section
+      id="contact-support"
+      class="contact-section">
+  
+      <div class="contact-icon">
+  
+        <lucide-icon
+          [img]="Mail"
+          [size]="32" />
+  
+      </div>
+  
+      <h2>Still need assistance?</h2>
+  
+      <p>
+        Contact our support team for help with
+        payments, account access or other issues.
+      </p>
+  
+      @if (contactAvailable()) {
+  
+        <a
+          [href]="emailLink()"
+          class="contact-button">
+  
+          <lucide-icon
+            [img]="Mail"
+            [size]="19" />
+  
+          Email Support
+  
+        </a>
+  
+        <span class="contact-email">
+  
+          {{ supportEmail() }}
+  
+        </span>
+  
+      } @else {
+  
+        <p class="contact-unavailable" role="status">
+  
+          Support contact information is temporarily
+          unavailable. Please check back shortly.
+  
+        </p>
+  
+      }
+  
+    </section>
+  
+  
+    <!-- SECURITY NOTICE -->
+  
+    <section class="security-notice">
+  
+      <lucide-icon
+        [img]="ShieldCheck"
+        [size]="24" />
+  
+      <div>
+  
+        <h3>Your security matters</h3>
+  
+        <p>
+          Never share your password, M-Pesa PIN,
+          verification codes or full card details
+          when contacting customer support.
+        </p>
+  
+      </div>
+  
+    </section>
+  
+  </div>
+  

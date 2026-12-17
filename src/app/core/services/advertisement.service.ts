@@ -3,7 +3,8 @@ import {
   computed,
   inject,
   signal,
-  DestroyRef
+  DestroyRef,
+  effect
 } from '@angular/core';
 
 import {
@@ -33,6 +34,10 @@ import {
   AD_CONFIG,
   REWARDED_AD_CONFIG
 } from './constants/ad.config';
+
+import {
+  AppSettingsService
+} from './app-settings.service';
 
 
 @Injectable({
@@ -69,6 +74,9 @@ export class AdvertisementService {
 
   private readonly runtimeEnabledState = signal(true);
 
+  private readonly appSettingsService =
+  inject(AppSettingsService);
+
 
   // ===========================================
   // PUBLIC STATE
@@ -86,6 +94,15 @@ export class AdvertisementService {
   // ===========================================
 
   readonly mode = computed<AdMode>(() => {
+
+    if (!this.appSettingsService.adsEnabled()) {
+      return 'disabled';
+    }
+
+    if (environment.production &&
+        !this.appSettingsService.isServerReady()) {
+      return 'disabled';
+    }
 
     if (
       !this.config.enabled ||
@@ -118,7 +135,6 @@ export class AdvertisementService {
     return 'live';
 
   });
-
 
   // ===========================================
   // ROUTE ELIGIBILITY
@@ -186,6 +202,8 @@ readonly canRenderAdvertisements = computed(() => {
   );
 
 
+
+
   // ===========================================
   // MODE HELPERS
   // ===========================================
@@ -199,6 +217,8 @@ readonly canRenderAdvertisements = computed(() => {
   );
 
 
+
+
   // ===========================================
   // CONSTRUCTOR
   // ===========================================
@@ -206,6 +226,44 @@ readonly canRenderAdvertisements = computed(() => {
   constructor() {
 
     this.observeNavigation();
+
+    effect(() => {
+
+      console.table({
+    
+        production: environment.production,
+    
+        localAdsEnabled: this.config.enabled,
+    
+        configuredMode: this.config.mode,
+    
+        effectiveMode: this.mode(),
+    
+        runtimeEnabled: this.runtimeEnabledState(),
+    
+        settingsStatus: this.appSettingsService.status(),
+    
+        serverReady: this.appSettingsService.isServerReady(),
+    
+        remoteAdsEnabled: this.appSettingsService.adsEnabled(),
+    
+        maintenanceMode: this.appSettingsService.maintenanceMode(),
+    
+        excludedRoute: this.isExcludedRoute(),
+    
+        navigating: this.navigating(),
+    
+        bannerEnabled: this.canRender('banner'),
+    
+        inFeedEnabled: this.canRender('in-feed'),
+    
+        sidebarEnabled: this.canRender('sidebar'),
+    
+        rewardedEnabled: this.canDisplay('rewarded')
+    
+      });
+    
+    });
 
   }
 
@@ -255,6 +313,7 @@ readonly canRenderAdvertisements = computed(() => {
   }
 
 
+
   // ===========================================
   // ROUTE EXCLUSION
   // ===========================================
@@ -263,27 +322,27 @@ readonly canRenderAdvertisements = computed(() => {
 
     const currentPath =
       this.normalizeRoute(url);
-  
+
     if (currentPath === '/__invalid_route__') {
       return true;
     }
-  
+
     return this.config.excludedRoutes.some(
       route => {
-  
+
         const excludedPath =
           this.normalizeRoute(route);
-  
+
         return (
           currentPath === excludedPath ||
           currentPath.startsWith(
             `${excludedPath}/`
           )
         );
-  
+
       }
     );
-  
+
   }
 
 
@@ -366,7 +425,8 @@ private isPlacementConfigured(
 
   if (placement === 'rewarded') {
 
-    if (!this.config.placements.rewardedEnabled) {
+    if (!this.config.placements.rewardedEnabled ||
+        !this.appSettingsService.rewardedAdsEnabled()) {
       return false;
     }
 
@@ -391,15 +451,18 @@ private isPlacementConfigured(
   switch (placement) {
 
     case 'banner':
-      enabled = this.config.placements.bannerEnabled;
+      enabled = this.config.placements.bannerEnabled &&
+        this.appSettingsService.bannerAdsEnabled();
       break;
 
     case 'in-feed':
-      enabled = this.config.placements.inFeedEnabled;
+      enabled = this.config.placements.inFeedEnabled &&
+        this.appSettingsService.inFeedAdsEnabled();
       break;
 
     case 'sidebar':
-      enabled = this.config.placements.sidebarEnabled;
+      enabled = this.config.placements.sidebarEnabled &&
+        this.appSettingsService.sidebarAdsEnabled();
       break;
 
     default:
@@ -538,12 +601,12 @@ hasValidRewardedAdUnit(): boolean {
   getInFeedInterval(): number {
 
     const interval = AD_CONFIG.inFeedInterval;
-  
+
     return Number.isSafeInteger(interval) &&
       interval > 0
         ? interval
         : 2;
-  
+
   }
 
 
@@ -555,13 +618,13 @@ hasValidRewardedAdUnit(): boolean {
     index: number,
     totalItems: number
   ): boolean {
-  
+
     if (!this.canRender('in-feed')) {
-  
+
       return false;
-  
+
     }
-  
+
     if (
       !Number.isSafeInteger(index) ||
       !Number.isSafeInteger(totalItems) ||
@@ -569,15 +632,15 @@ hasValidRewardedAdUnit(): boolean {
       totalItems <= 0 ||
       index >= totalItems - 1
     ) {
-  
+
       return false;
-  
+
     }
-  
+
     return (
       (index + 1) % this.getInFeedInterval() === 0
     );
-  
+
   }
 
 
@@ -595,7 +658,8 @@ hasValidRewardedAdUnit(): boolean {
   enableAdvertisements(): void {
 
     this.runtimeEnabledState.set(true);
-
   }
+
+
 
 }
