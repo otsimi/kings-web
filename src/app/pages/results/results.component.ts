@@ -35,6 +35,9 @@ import {
 import { PredictionCard } from
   '../../shared/components/prediction-card/prediction-card.component';
 
+import { AdvertisementService } from
+  '../../core/services/advertisement.service';
+
 import { BannerAd } from
   '../../shared/components/banner-ad/banner-ad.component';
 
@@ -113,6 +116,17 @@ export class Results implements OnInit, OnDestroy {
   private readonly resultsService =
     inject(ResultsService);
 
+  private readonly advertisementService =
+    inject(AdvertisementService);
+
+  readonly showBannerAd = computed(() =>
+    this.advertisementService.canRender('banner')
+  );
+
+  readonly showSidebarAd = computed(() =>
+    this.advertisementService.canRender('sidebar')
+  );
+
 
   // =============================================
   // ICONS
@@ -137,10 +151,6 @@ export class Results implements OnInit, OnDestroy {
   // =============================================
   // CONFIGURATION
   // =============================================
-
-  readonly showAdPlaceholders = true;
-
-  readonly inFeedAdInterval = 2;
 
   readonly pageSize = 10;
 
@@ -192,6 +202,20 @@ export class Results implements OnInit, OnDestroy {
     parsePredictionDate(this.today())
 
   );
+
+  // =============================================
+// IN-FEED ADVERTISEMENT PLACEMENT
+// =============================================
+
+shouldDisplayInFeedAd(
+  index: number,
+  totalItems: number
+): boolean {
+
+  return this.advertisementService
+    .shouldDisplayInFeedAd(index, totalItems);
+
+}
 
 
   // =============================================

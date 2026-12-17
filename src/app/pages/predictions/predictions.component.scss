@@ -7,6 +7,20 @@
     padding-top: 24px;
     padding-bottom: 40px;
   }
+
+  // =============================================
+// BANNER ADVERTISEMENT SECTION
+// =============================================
+
+.banner-ad-section {
+
+  width: 100%;
+
+  min-width: 0;
+
+  box-sizing: border-box;
+
+}
   
   
   // =============================================
@@ -813,4 +827,319 @@
     }
   
   }
+
+
+// =============================================
+// REWARDED ADVERTISEMENT UNLOCK
+// =============================================
+
+.reward-benefits {
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: flex-start;
+
+  gap: 12px;
+
+  width: 100%;
+
+  max-width: 320px;
+
+  margin: 20px auto;
+
+  padding: 18px;
+
+  background: #F8FAFC;
+
+  border: 1px solid #E2E8F0;
+
+  border-radius: 12px;
+
+  box-sizing: border-box;
+
+}
+
+
+.reward-benefit {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 10px;
+
+  color: #475569;
+
+  font-size: 13px;
+
+  font-weight: 500;
+
+  lucide-icon {
+
+    color: #EA8800;
+
+    flex-shrink: 0;
+
+  }
+
+}
+
+
+// =============================================
+// UNLOCK BUTTON
+// =============================================
+
+.reward-unlock-button {
+
+  display: inline-flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  gap: 10px;
+
+  width: 100%;
+
+  max-width: 320px;
+
+  min-height: 48px;
+
+  padding: 14px 20px;
+
+  background: #FFB908;
+
+  color: #000000;
+
+  border: none;
+
+  border-radius: 10px;
+
+  font-size: 14px;
+
+  font-weight: 700;
+
+  cursor: pointer;
+
+  box-sizing: border-box;
+
+  transition: background 0.2s ease;
+
+  &:hover:not(:disabled) {
+
+    background: #F2AC00;
+
+  }
+
+  &:disabled {
+
+    opacity: 0.6;
+
+    cursor: not-allowed;
+
+  }
+
+}
+
+
+// =============================================
+// DEVELOPMENT NOTICE
+// =============================================
+
+.reward-development-notice {
+
+  width: 100%;
+
+  max-width: 320px;
+
+  margin: 0 auto 16px;
+
+  padding: 10px 12px;
+
+  background: #EFF6FF;
+
+  border: 1px solid #BFDBFE;
+
+  border-radius: 8px;
+
+  color: #1D4ED8;
+
+  font-size: 11px;
+
+  box-sizing: border-box;
+
+}
+
+
+// =============================================
+// REWARD MESSAGE
+// =============================================
+
+.reward-message {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  gap: 8px;
+
+  width: 100%;
+
+  max-width: 320px;
+
+  margin: 0 auto 16px;
+
+  padding: 12px;
+
+  background: #FFFBEB;
+
+  border: 1px solid #FDE68A;
+
+  border-radius: 8px;
+
+  color: #92400E;
+
+  font-size: 12px;
+
+  box-sizing: border-box;
+
+  lucide-icon {
+
+    flex-shrink: 0;
+
+  }
+
+}
+
+
+// =============================================
+// SECONDARY ACTIONS
+// =============================================
+
+.reward-cancel-button {
+
+  display: block;
+
+  margin: 12px auto 0;
+
+  padding: 8px 16px;
+
+  background: transparent;
+
+  border: none;
+
+  color: #64748B;
+
+  font-size: 13px;
+
+  cursor: pointer;
+
+}
+
+
+.reward-free-link {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  gap: 8px;
+
+  margin: 18px auto 0;
+
+  color: #64748B;
+
+  font-size: 13px;
+
+  font-weight: 600;
+
+  text-decoration: none;
+
+  &:hover {
+
+    color: #EA8800;
+
+  }
+
+}
+
+
+// =============================================
+// LOADING ANIMATION
+// =============================================
+
+.reward-spinner {
+
+  display: inline-flex;
+
+  animation: reward-spin 0.8s linear infinite;
+
+}
+
+@keyframes reward-spin {
+
+  from {
+
+    transform: rotate(0deg);
+
+  }
+
+  to {
+
+    transform: rotate(360deg);
+
+  }
+
+}
+
+
+// =============================================
+// RESPONSIVE STYLING
+// =============================================
+
+@media (max-width: 480px) {
+
+  .reward-benefits {
+
+    padding: 14px;
+
+  }
+
+  .reward-benefit {
+
+    font-size: 12px;
+
+  }
+
+  .reward-unlock-button {
+
+    font-size: 13px;
+
+  }
+
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+
+  .reward-spinner {
+
+    animation: none;
+
+  }
+
+  .reward-unlock-button {
+
+    transition: none;
+
+  }
+
+}
+
   

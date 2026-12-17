@@ -3,6 +3,8 @@ import {
   inject,
   signal,
   computed,
+  effect,
+  untracked,
   OnInit,
   OnDestroy,
   DestroyRef
@@ -34,10 +36,8 @@ import {
   ShieldCheck
 } from 'lucide-angular';
 
-
-// =============================================
-// SHARED COMPONENTS
-// =============================================
+import { AdvertisementService } from
+  '../../core/services/advertisement.service';
 
 import { PredictionCard } from
   '../../shared/components/prediction-card/prediction-card.component';
@@ -53,6 +53,7 @@ import { SidebarAd } from
 
 import { VipCard } from
   '../../shared/components/vip-card/vip-card/vip-card.component';
+
 
 
 // =============================================
@@ -76,6 +77,9 @@ import {
 import { getFormattedToday } from
   '../../core/services/utils/date-utils';
 
+
+import { RewardedAdService } from '../../core/services/rewarded-ad.service';
+import { SingleTipsAccessService } from '../../core/services/single-tips-access.service';
 
 type PredictionTab = 'current' | 'past';
 
@@ -122,6 +126,28 @@ export class Predictions
 
   private readonly predictionService =
     inject(PredictionService);
+
+  private readonly advertisementService =
+    inject(AdvertisementService);
+
+  private readonly rewardedAdService = inject(RewardedAdService);
+  private readonly singleTipsAccess = inject(SingleTipsAccessService);
+  private readonly categoryReady = signal(false);
+  private destroyed = false;
+  private requestVersion = 0;
+
+  readonly rewardBusy = this.rewardedAdService.busy;
+  readonly rewardAvailable = this.rewardedAdService.isAvailable;
+  readonly rewardSimulation = this.rewardedAdService.isSimulation;
+  readonly rewardMessage = signal('');
+
+  readonly showBannerAd = computed(() =>
+    this.advertisementService.canRender('banner')
+  );
+
+  readonly showSidebarAd = computed(() =>
+    this.advertisementService.canRender('sidebar')
+  );
 
 
   // =============================================
@@ -171,9 +197,7 @@ export class Predictions
   // ADVERTISEMENT CONFIGURATION
   // =============================================
 
-  readonly showAdPlaceholders = true;
-
-  readonly inFeedAdInterval = 2;
+  
 
 
   // =============================================
@@ -193,7 +217,7 @@ readonly isLocked = computed(() => {
 
   return (
     config.requiresVip ||
-    config.requiresReward ||
+    (config.requiresReward && !this.singleTipsAccess.hasAccess()) ||
     !this.isPublicCategory(config.category)
   );
 
@@ -293,6 +317,30 @@ readonly pastPredictions = computed(() => {
 // INITIALIZATION
 // =============================================
 
+constructor() {
+  effect(onCleanup => {
+    if (!this.categoryReady() || this.isLocked()) return;
+    const category = this.categoryConfig().category;
+    untracked(() => this.predictionService.startListening(category));
+    onCleanup(() => untracked(() => this.predictionService.stopListening()));
+  }, { allowSignalWrites: true });
+}
+
+async unlockSingleTips(): Promise<void> {
+  if (!this.categoryReady() || !this.categoryConfig().requiresReward ||
+      !this.isLocked() || this.rewardBusy() || !this.rewardAvailable()) return;
+  const version = ++this.requestVersion;
+  this.rewardMessage.set('');
+  const result = await this.rewardedAdService.showRewardedAd();
+  if (this.destroyed || version !== this.requestVersion) return;
+  this.rewardMessage.set(result.rewardGranted ? '' :
+    result.message ?? 'No reward was granted. Please try again.');
+}
+
+cancelReward(): void {
+  this.rewardedAdService.cancel();
+}
+
 ngOnInit(): void {
 
   this.route.paramMap
@@ -303,6 +351,10 @@ ngOnInit(): void {
 
     .subscribe(params => {
 
+      this.categoryReady.set(false);
+      ++this.requestVersion;
+      this.rewardedAdService.cancel();
+      this.rewardMessage.set('');
       const category =
         params.get('category');
 
@@ -356,9 +408,6 @@ private loadCategory(
   category: PredictionCategorySlug
 ): void {
 
-  // Stop the previous category listener.
-
-  this.predictionService.stopListening();
 
   this.categorySlug.set(category);
 
@@ -405,6 +454,8 @@ private loadCategory(
 
   }
 
+  
+
 
   // ===========================================
   // PAGE TITLE
@@ -419,21 +470,7 @@ private loadCategory(
   // ACCESS RESTRICTIONS
   // ===========================================
 
-  // Single Tips remains locked until
-  // rewarded advertisements are implemented.
-
-  if (this.isLocked()) {
-    return;
-  }
-
-
-  // ===========================================
-  // START FIRESTORE LISTENER
-  // ===========================================
-
-  this.predictionService.startListening(
-    categoryId
-  );
+  this.categoryReady.set(true);
 
 }
 
@@ -448,6 +485,20 @@ private loadCategory(
     this.activeTab.set(tab);
 
   }
+
+  // =============================================
+// IN-FEED ADVERTISEMENT PLACEMENT
+// =============================================
+
+shouldDisplayInFeedAd(
+  index: number,
+  totalItems: number
+): boolean {
+
+  return this.advertisementService
+    .shouldDisplayInFeedAd(index, totalItems);
+
+}
 
 
   // =============================================
@@ -471,6 +522,9 @@ private loadCategory(
 
   ngOnDestroy(): void {
 
+    this.destroyed = true;
+    ++this.requestVersion;
+    this.rewardedAdService.cancel();
     this.predictionService.stopListening();
 
   }

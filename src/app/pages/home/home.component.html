@@ -280,17 +280,18 @@
           [prediction]="prediction" />
 
 
-        <!-- IN-FEED ADVERTISEMENT -->
+       <!-- IN-FEED ADVERTISEMENT -->
 
-        @if (
-          showAdPlaceholders &&
-          (index + 1) % inFeedAdInterval === 0 &&
-          index < currentPredictions().length - 1
-        ) {
+@if (
+  shouldDisplayInFeedAd(
+    index,
+    currentPredictions().length
+  )
+) {
 
-          <app-in-feed-ad />
+  <app-in-feed-ad />
 
-        }
+}
 
       } @empty {
 
@@ -485,10 +486,10 @@
 
       <!-- SIDEBAR ADVERTISEMENT -->
 
-      @if (showAdPlaceholders) {
+      @if (showSidebarAd()) {
 
         <app-sidebar-ad />
-
+      
       }
 
 

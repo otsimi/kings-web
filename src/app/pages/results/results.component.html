@@ -1,705 +1,472 @@
 <div class="container page-content results-page">
+  <!-- BREADCRUMB -->
 
-    <!-- BREADCRUMB -->
-  
-    <nav class="breadcrumb" aria-label="Breadcrumb">
-  
-      <a routerLink="/">Home</a>
-  
-      <lucide-icon
-        [img]="ChevronRight"
-        [size]="14" />
-  
-      <span>Historical Results</span>
-  
-    </nav>
-  
-  
-    <!-- RESULTS HERO -->
-  
-    <section class="results-hero">
-  
-      <div class="hero-content">
-  
-        <div class="hero-eyebrow">
-  
-          <lucide-icon
-            [img]="History"
-            [size]="17" />
-  
-          PREDICTION HISTORY
-  
-        </div>
-  
-        <h1>Historical Results</h1>
-  
-        <p>
-          Explore previous match predictions,
-          results and prediction performance.
-        </p>
-  
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a routerLink="/">Home</a>
+
+    <lucide-icon [img]="ChevronRight" [size]="14" />
+
+    <span>Historical Results</span>
+  </nav>
+
+  <!-- RESULTS HERO -->
+
+  <section class="results-hero">
+    <div class="hero-content">
+      <div class="hero-eyebrow">
+        <lucide-icon [img]="History" [size]="17" />
+
+        PREDICTION HISTORY
       </div>
-  
-      <div class="hero-icon" aria-hidden="true">
-  
-        <lucide-icon
-          [img]="TrendingUp"
-          [size]="100"
-          [strokeWidth]="1.4" />
-  
-      </div>
-  
-    </section>
-  
-  
-    <!-- TOP BANNER AD -->
-  
-    @if (showAdPlaceholders) {
-  
-      <section class="section">
-        <app-banner-ad />
-      </section>
-  
-    }
-  
-  
-    <!-- MAIN CONTENT -->
-  
-    <div class="content-layout">
-  
-      <div class="main-content">
-  
-  
-        <!-- DATE NAVIGATION -->
-  
-        <section class="card date-navigation">
-  
-          <div class="date-toolbar">
-  
-            <button
-              type="button"
-              class="date-arrow"
-              aria-label="Previous date"
-              (click)="previousDate()">
-  
-              <lucide-icon
-                [img]="ChevronLeft"
-                [size]="22" />
-  
-            </button>
-  
-            <div class="selected-date">
-  
-              <span>Selected Date</span>
-  
-              <h2>{{ formattedDate() }}</h2>
-  
-            </div>
-  
-            <button
-              type="button"
-              class="date-arrow"
-              aria-label="Next date"
-              [disabled]="!canGoNext()"
-              (click)="nextDate()">
-  
-              <lucide-icon
-                [img]="ChevronRight"
-                [size]="22" />
-  
-            </button>
-  
-          </div>
-  
-  
-          <!-- QUICK DATE SELECTION -->
-  
-          <div class="date-strip">
-  
-            @for (
-              item of dateNavigation();
-              track item.date
-            ) {
-  
-              <button
-                type="button"
-                class="date-item"
-                [class.active]="
-                  item.date === selectedDate()
-                "
-                [attr.aria-pressed]="
-                  item.date === selectedDate()
-                "
-                [attr.aria-label]="item.date"
-                (click)="selectDate(item.date)">
-  
-                <span>{{ item.weekday }}</span>
-  
-                <strong>{{ item.day }}</strong>
-  
-              </button>
-  
-            }
-  
-          </div>
-  
-  
-          <!-- CALENDAR -->
-  
-          <div class="calendar-controls">
-  
-            <div class="calendar-field">
-  
-              <label for="results-date">
-                Select Date
-              </label>
-  
-              <input
-                id="results-date"
-                type="date"
-                [value]="selectedIsoDate()"
-                [max]="maxDate()"
-                (change)="onCalendarChange($event)" />
-  
-            </div>
-  
-            <button
-              type="button"
-              class="btn btn-outline"
-              (click)="selectToday()">
-  
-              <lucide-icon
-                [img]="CalendarDays"
-                [size]="17" />
-  
-              Today
-  
-            </button>
-  
-          </div>
-  
-        </section>
-  
-  
-        <!-- CATEGORY FILTER -->
-  
-        <section class="card category-filter">
-  
-          <label for="results-category">
-            Prediction Category
-          </label>
-  
-          <select
-            id="results-category"
-            [value]="selectedCategory()"
-            (change)="onCategoryChange($event)">
-  
-            @for (
-              category of categories;
-              track category.value
-            ) {
-  
-              <option [value]="category.value">
-                {{ category.label }}
-              </option>
-  
-            }
-  
-          </select>
-  
-        </section>
-  
-  
-        <!-- PERFORMANCE STATISTICS -->
-  
-        @if (!loading() && !error()) {
-  
-          <section class="section">
-  
-            <div class="section-header">
-  
-              <div>
-  
-                <h2 class="section-title">
-                  Performance Overview
-                </h2>
-  
-                <p class="section-description">
-                  Statistics for the selected date
-                  and category.
-                </p>
-  
-              </div>
-  
-            </div>
-  
-            <div class="statistics-grid">
-  
-              <div class="card stat-card total-stat">
-  
-                <div class="stat-icon">
-  
-                  <lucide-icon
-                    [img]="Layers"
-                    [size]="22" />
-  
-                </div>
-  
-                <span>Total Predictions</span>
-  
-                <strong>
-                  {{ statistics().total }}
-                </strong>
-  
-              </div>
-  
-  
-              <div class="card stat-card won-stat">
-  
-                <div class="stat-icon">
-  
-                  <lucide-icon
-                    [img]="CheckCircle"
-                    [size]="22" />
-  
-                </div>
-  
-                <span>Won</span>
-  
-                <strong>
-                  {{ statistics().won }}
-                </strong>
-  
-              </div>
-  
-  
-              <div class="card stat-card lost-stat">
-  
-                <div class="stat-icon">
-  
-                  <lucide-icon
-                    [img]="XCircle"
-                    [size]="22" />
-  
-                </div>
-  
-                <span>Lost</span>
-  
-                <strong>
-                  {{ statistics().lost }}
-                </strong>
-  
-              </div>
-  
-  
-              <div class="card stat-card rate-stat">
-  
-                <div class="stat-icon">
-  
-                  <lucide-icon
-                    [img]="TrendingUp"
-                    [size]="22" />
-  
-                </div>
-  
-                <span>Win Rate</span>
-  
-                <strong>
-  
-                  @if (statistics().winRate !== null) {
-  
-                    {{ statistics().winRate?.toFixed(1) }}%
-  
-                  } @else {
-  
-                    N/A
-  
-                  }
-  
-                </strong>
-  
-              </div>
-  
-            </div>
-  
-  
-            <!-- PERFORMANCE BAR -->
-  
-            @if (statistics().total > 0) {
-  
-              <div class="card performance-card">
-  
-                <div
-                  class="performance-bar"
-                  aria-hidden="true">
-  
-                  <div
-                    class="performance-won"
-                    [style.width.%]="
-                      statistics().won /
-                      statistics().total * 100
-                    ">
-                  </div>
-  
-                  <div
-                    class="performance-lost"
-                    [style.width.%]="
-                      statistics().lost /
-                      statistics().total * 100
-                    ">
-                  </div>
-  
-                  <div
-                    class="performance-pending"
-                    [style.width.%]="
-                      statistics().pending /
-                      statistics().total * 100
-                    ">
-                  </div>
-  
-                </div>
-  
-                <div class="performance-legend">
-  
-                  <span class="legend-won">
-                    Won: {{ statistics().won }}
-                  </span>
-  
-                  <span class="legend-lost">
-                    Lost: {{ statistics().lost }}
-                  </span>
-  
-                  <span class="legend-pending">
-                    Pending: {{ statistics().pending }}
-                  </span>
-  
-                </div>
-  
-              </div>
-  
-            }
-  
-          </section>
-  
-        }
-  
-  
-        <!-- OUTCOME FILTERS -->
-  
-        <div class="outcome-tabs">
-  
-          @for (
-            filter of outcomeFilters;
-            track filter.value
-          ) {
-  
-            <button
-              type="button"
-              class="outcome-tab"
-              [class.active]="
-                selectedOutcome() === filter.value
-              "
-              [attr.aria-pressed]="
-                selectedOutcome() === filter.value
-              "
-              (click)="selectOutcome(filter.value)">
-  
-              {{ filter.label }}
-  
-            </button>
-  
-          }
-  
-        </div>
-  
-  
-        <!-- RESULTS HEADER -->
-  
-        <div class="section-header">
-  
-          <div>
-  
-            <h2 class="section-title">
-              Match Results
-            </h2>
-  
-            <p class="section-description">
-              {{ formattedDate() }}
-            </p>
-  
-          </div>
-  
-          @if (!loading() && !error()) {
-  
-            <span class="results-count">
-  
-              {{ filteredResults().length }} matches
-  
-            </span>
-  
-          }
-  
-        </div>
-  
-  
-        <!-- LOADING STATE -->
-  
-        @if (loading()) {
-  
-          <div class="card state-card" role="status">
-  
-            <lucide-icon
-              class="loading-spinner"
-              [img]="LoaderCircle"
-              [size]="40" />
-  
-            <h3>Loading results</h3>
-  
-            <p>Retrieving match predictions...</p>
-  
-          </div>
-  
-        }
-  
-  
-        <!-- ERROR STATE -->
-  
-        @else if (error()) {
-  
-          <div
-            class="card state-card error-state"
-            role="alert">
-  
-            <lucide-icon
-              [img]="AlertCircle"
-              [size]="40" />
-  
-            <h3>Unable to load results</h3>
-  
-            <p>{{ error() }}</p>
-  
-            <button
-              type="button"
-              class="btn btn-primary"
-              (click)="retryResults()">
-  
-              <lucide-icon
-                [img]="RefreshCw"
-                [size]="17" />
-  
-              Try Again
-  
-            </button>
-  
-          </div>
-  
-        }
-  
-  
-        <!-- RESULTS LIST -->
-  
-        @else {
-  
-          <div class="prediction-list">
-  
-            @for (
-              prediction of visibleResults();
-              track prediction.id;
-              let index = $index
-            ) {
-  
-              <app-prediction-card
-                [prediction]="prediction"
-                [showDate]="true" />
-  
-  
-              <!-- IN-FEED AD -->
-  
-              @if (
-                showAdPlaceholders &&
-                (index + 1) % inFeedAdInterval === 0 &&
-                index < visibleResults().length - 1
-              ) {
-  
-                <app-in-feed-ad />
-  
-              }
-  
-            } @empty {
-  
-              <div class="card state-card empty-state">
-  
-                <lucide-icon
-                  [img]="History"
-                  [size]="42" />
-  
-                <h3>No matching results</h3>
-  
-                <p>
-                  No predictions match the selected
-                  date and filters.
-                </p>
-  
-              </div>
-  
-            }
-  
-          </div>
-  
-  
-          <!-- LOAD MORE -->
-  
-          @if (hasMore()) {
-  
-            <div class="load-more">
-  
-              <p>
-  
-                Showing {{ visibleResults().length }}
-                of {{ filteredResults().length }}
-                predictions
-  
-              </p>
-  
-              <button
-                type="button"
-                class="btn btn-outline"
-                (click)="loadMore()">
-  
-                Load More Results
-  
-                <lucide-icon
-                  [img]="ArrowDown"
-                  [size]="18" />
-  
-              </button>
-  
-            </div>
-  
-          }
-  
-        }
-  
-  
-        <!-- MOBILE VIP PROMOTION -->
-  
-        <section class="mobile-vip">
-  
-          <app-vip-card />
-  
-        </section>
-  
-      </div>
-  
-  
-      <!-- DESKTOP SIDEBAR -->
-  
-      <aside
-        class="sidebar-content"
-        aria-label="Additional information">
-  
-        <app-vip-card />
-  
-        @if (showAdPlaceholders) {
-  
-          <app-sidebar-ad />
-  
-        }
-  
-        <div class="card sidebar-information">
-  
-          <h3>Explore Predictions</h3>
-  
-          <a
-            routerLink="/predictions/free"
-            class="quick-link">
-  
-            Free Tips
-  
-            <lucide-icon
-              [img]="ChevronRight"
-              [size]="16" />
-  
-          </a>
-  
-          <a
-            routerLink="/predictions/single"
-            class="quick-link">
-  
-            Single Tips
-  
-            <lucide-icon
-              [img]="ChevronRight"
-              [size]="16" />
-  
-          </a>
-  
-          <a
-            routerLink="/predictions/basketball"
-            class="quick-link">
-  
-            Basketball
-  
-            <lucide-icon
-              [img]="ChevronRight"
-              [size]="16" />
-  
-          </a>
-  
-          <a
-            routerLink="/predictions/vip"
-            class="quick-link">
-  
-            VIP Tips
-  
-            <lucide-icon
-              [img]="ChevronRight"
-              [size]="16" />
-  
-          </a>
-  
-        </div>
-  
-      </aside>
-  
+
+      <h1>Historical Results</h1>
+
+      <p>
+        Explore previous match predictions, results and prediction performance.
+      </p>
     </div>
+
+    <div class="hero-icon" aria-hidden="true">
+      <lucide-icon [img]="TrendingUp" [size]="100" [strokeWidth]="1.4" />
+    </div>
+  </section>
+
+  <!-- TOP BANNER AD -->
+
+  @if (showBannerAd()) {
+
+    <section class="section banner-ad-section">
   
-  
-    <!-- BOTTOM BANNER AD -->
-  
-    @if (showAdPlaceholders) {
-  
-      <section class="section">
-  
-        <app-banner-ad />
-  
-      </section>
-  
-    }
-  
-  
-    <!-- RESPONSIBLE GAMBLING -->
-  
-    <section class="card responsible-notice">
-  
-      <lucide-icon
-        [img]="ShieldCheck"
-        [size]="28" />
-  
-      <div>
-  
-        <h3>Responsible Gambling</h3>
-  
-        <p>
-          Historical prediction performance does not
-          guarantee future outcomes. Gambling involves
-          financial risk and is intended for adults
-          aged 18 and above.
-        </p>
-  
-      </div>
+      <app-banner-ad />
   
     </section>
   
+  }
+
+  <!-- MAIN CONTENT -->
+
+  <div class="content-layout">
+    <div class="main-content">
+      <!-- DATE NAVIGATION -->
+
+      <section class="card date-navigation">
+        <div class="date-toolbar">
+          <button
+            type="button"
+            class="date-arrow"
+            aria-label="Previous date"
+            (click)="previousDate()"
+          >
+            <lucide-icon [img]="ChevronLeft" [size]="22" />
+          </button>
+
+          <div class="selected-date">
+            <span>Selected Date</span>
+
+            <h2>{{ formattedDate() }}</h2>
+          </div>
+
+          <button
+            type="button"
+            class="date-arrow"
+            aria-label="Next date"
+            [disabled]="!canGoNext()"
+            (click)="nextDate()"
+          >
+            <lucide-icon [img]="ChevronRight" [size]="22" />
+          </button>
+        </div>
+
+        <!-- QUICK DATE SELECTION -->
+
+        <div class="date-strip">
+          @for ( item of dateNavigation(); track item.date ) {
+
+          <button
+            type="button"
+            class="date-item"
+            [class.active]="item.date === selectedDate()"
+            [attr.aria-pressed]="item.date === selectedDate()"
+            [attr.aria-label]="item.date"
+            (click)="selectDate(item.date)"
+          >
+            <span>{{ item.weekday }}</span>
+
+            <strong>{{ item.day }}</strong>
+          </button>
+
+          }
+        </div>
+
+        <!-- CALENDAR -->
+
+        <div class="calendar-controls">
+          <div class="calendar-field">
+            <label for="results-date"> Select Date </label>
+
+            <input
+              id="results-date"
+              type="date"
+              [value]="selectedIsoDate()"
+              [max]="maxDate()"
+              (change)="onCalendarChange($event)"
+            />
+          </div>
+
+          <button type="button" class="btn btn-outline" (click)="selectToday()">
+            <lucide-icon [img]="CalendarDays" [size]="17" />
+
+            Today
+          </button>
+        </div>
+      </section>
+
+      <!-- CATEGORY FILTER -->
+
+      <section class="card category-filter">
+        <label for="results-category"> Prediction Category </label>
+
+        <select
+          id="results-category"
+          [value]="selectedCategory()"
+          (change)="onCategoryChange($event)"
+        >
+          @for ( category of categories; track category.value ) {
+
+          <option [value]="category.value">
+            {{ category.label }}
+          </option>
+
+          }
+        </select>
+      </section>
+
+      <!-- PERFORMANCE STATISTICS -->
+
+      @if (!loading() && !error()) {
+
+      <section class="section">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Performance Overview</h2>
+
+            <p class="section-description">
+              Statistics for the selected date and category.
+            </p>
+          </div>
+        </div>
+
+        <div class="statistics-grid">
+          <div class="card stat-card total-stat">
+            <div class="stat-icon">
+              <lucide-icon [img]="Layers" [size]="22" />
+            </div>
+
+            <span>Total Predictions</span>
+
+            <strong>
+              {{ statistics().total }}
+            </strong>
+          </div>
+
+          <div class="card stat-card won-stat">
+            <div class="stat-icon">
+              <lucide-icon [img]="CheckCircle" [size]="22" />
+            </div>
+
+            <span>Won</span>
+
+            <strong>
+              {{ statistics().won }}
+            </strong>
+          </div>
+
+          <div class="card stat-card lost-stat">
+            <div class="stat-icon">
+              <lucide-icon [img]="XCircle" [size]="22" />
+            </div>
+
+            <span>Lost</span>
+
+            <strong>
+              {{ statistics().lost }}
+            </strong>
+          </div>
+
+          <div class="card stat-card rate-stat">
+            <div class="stat-icon">
+              <lucide-icon [img]="TrendingUp" [size]="22" />
+            </div>
+
+            <span>Win Rate</span>
+
+            <strong>
+              @if (statistics().winRate !== null) {
+
+              {{ statistics().winRate?.toFixed(1) }}% } @else { N/A }
+            </strong>
+          </div>
+        </div>
+
+        <!-- PERFORMANCE BAR -->
+
+        @if (statistics().total > 0) {
+
+        <div class="card performance-card">
+          <div class="performance-bar" aria-hidden="true">
+            <div
+              class="performance-won"
+              [style.width.%]="(statistics().won / statistics().total) * 100"
+            ></div>
+
+            <div
+              class="performance-lost"
+              [style.width.%]="(statistics().lost / statistics().total) * 100"
+            ></div>
+
+            <div
+              class="performance-pending"
+              [style.width.%]="
+                (statistics().pending / statistics().total) * 100
+              "
+            ></div>
+          </div>
+
+          <div class="performance-legend">
+            <span class="legend-won"> Won: {{ statistics().won }} </span>
+
+            <span class="legend-lost"> Lost: {{ statistics().lost }} </span>
+
+            <span class="legend-pending">
+              Pending: {{ statistics().pending }}
+            </span>
+          </div>
+        </div>
+
+        }
+      </section>
+
+      }
+
+      <!-- OUTCOME FILTERS -->
+
+      <div class="outcome-tabs">
+        @for ( filter of outcomeFilters; track filter.value ) {
+
+        <button
+          type="button"
+          class="outcome-tab"
+          [class.active]="selectedOutcome() === filter.value"
+          [attr.aria-pressed]="selectedOutcome() === filter.value"
+          (click)="selectOutcome(filter.value)"
+        >
+          {{ filter.label }}
+        </button>
+
+        }
+      </div>
+
+      <!-- RESULTS HEADER -->
+
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Match Results</h2>
+
+          <p class="section-description">
+            {{ formattedDate() }}
+          </p>
+        </div>
+
+        @if (!loading() && !error()) {
+
+        <span class="results-count">
+          {{ filteredResults().length }} matches
+        </span>
+
+        }
+      </div>
+
+      <!-- LOADING STATE -->
+
+      @if (loading()) {
+
+      <div class="card state-card" role="status">
+        <lucide-icon class="loading-spinner" [img]="LoaderCircle" [size]="40" />
+
+        <h3>Loading results</h3>
+
+        <p>Retrieving match predictions...</p>
+      </div>
+
+      }
+
+      <!-- ERROR STATE -->
+
+      @else if (error()) {
+
+      <div class="card state-card error-state" role="alert">
+        <lucide-icon [img]="AlertCircle" [size]="40" />
+
+        <h3>Unable to load results</h3>
+
+        <p>{{ error() }}</p>
+
+        <button type="button" class="btn btn-primary" (click)="retryResults()">
+          <lucide-icon [img]="RefreshCw" [size]="17" />
+
+          Try Again
+        </button>
+      </div>
+
+      }
+
+      <!-- RESULTS LIST -->
+
+<!-- RESULTS LIST -->
+
+@else {
+
+  <div class="prediction-list">
+
+    @for (
+      prediction of visibleResults();
+      track prediction.id;
+      let index = $index
+    ) {
+
+      <app-prediction-card
+        [prediction]="prediction"
+        [showDate]="true" />
+
+
+      <!-- IN-FEED ADVERTISEMENT -->
+
+      @if (
+        shouldDisplayInFeedAd(
+          index,
+          visibleResults().length
+        )
+      ) {
+
+        <app-in-feed-ad />
+
+      }
+
+    } @empty {
+
+      <div class="card state-card empty-state">
+
+        <lucide-icon
+          [img]="History"
+          [size]="42" />
+
+        <h3>No matching results</h3>
+
+        <p>
+          No predictions match the selected
+          date and filters.
+        </p>
+
+      </div>
+
+    }
+
   </div>
+
+
+      <!-- LOAD MORE -->
+
+      @if (hasMore()) {
+
+      <div class="load-more">
+        <p>
+          Showing {{ visibleResults().length }} of
+          {{ filteredResults().length }}
+          predictions
+        </p>
+
+        <button type="button" class="btn btn-outline" (click)="loadMore()">
+          Load More Results
+
+          <lucide-icon [img]="ArrowDown" [size]="18" />
+        </button>
+      </div>
+
+      } }
+
+      <!-- MOBILE VIP PROMOTION -->
+
+      <section class="mobile-vip">
+        <app-vip-card />
+      </section>
+    </div>
+
+    <!-- DESKTOP SIDEBAR -->
+
+    <aside class="sidebar-content" aria-label="Additional information">
+      <app-vip-card />
+
+      @if (showSidebarAd()) {
+
+        <app-sidebar-ad />
+      
+      }
+
+      <div class="card sidebar-information">
+        <h3>Explore Predictions</h3>
+
+        <a routerLink="/predictions/free" class="quick-link">
+          Free Tips
+
+          <lucide-icon [img]="ChevronRight" [size]="16" />
+        </a>
+
+        <a routerLink="/predictions/single" class="quick-link">
+          Single Tips
+
+          <lucide-icon [img]="ChevronRight" [size]="16" />
+        </a>
+
+        <a routerLink="/predictions/basketball" class="quick-link">
+          Basketball
+
+          <lucide-icon [img]="ChevronRight" [size]="16" />
+        </a>
+
+        <a routerLink="/predictions/vip" class="quick-link">
+          VIP Tips
+
+          <lucide-icon [img]="ChevronRight" [size]="16" />
+        </a>
+      </div>
+    </aside>
+  </div>
+
+  <!-- BOTTOM BANNER AD -->
+
+  @if (showBannerAd()) {
+
+    <section class="section banner-ad-section">
   
+      <app-banner-ad />
+  
+    </section>
+  
+  }
+
+  <!-- RESPONSIBLE GAMBLING -->
+
+  <section class="card responsible-notice">
+    <lucide-icon [img]="ShieldCheck" [size]="28" />
+
+    <div>
+      <h3>Responsible Gambling</h3>
+
+      <p>
+        Historical prediction performance does not guarantee future outcomes.
+        Gambling involves financial risk and is intended for adults aged 18 and
+        above.
+      </p>
+    </div>
+  </section>
+</div>

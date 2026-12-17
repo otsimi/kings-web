@@ -19,10 +19,6 @@ import {
   takeUntilDestroyed
 } from '@angular/core/rxjs-interop';
 
-import {
-  AD_CONFIG
-} from './constants/ad.config';
-
 import type {
   AdMode,
   AdPlacement,
@@ -32,6 +28,11 @@ import type {
 import {
   environment
 } from '../../../environments/environment';
+
+import {
+  AD_CONFIG,
+  REWARDED_AD_CONFIG
+} from './constants/ad.config';
 
 
 @Injectable({
@@ -359,11 +360,30 @@ private isPlacementConfigured(
   placement: AdPlacement
 ): boolean {
 
-  if (
-    placement === 'rewarded' ||
-    placement === 'anchor'
-  ) {
+  if (placement === 'anchor') {
     return false;
+  }
+
+  if (placement === 'rewarded') {
+
+    if (!this.config.placements.rewardedEnabled) {
+      return false;
+    }
+
+    if (this.isPlaceholderMode()) {
+
+      return (
+        !environment.production &&
+        REWARDED_AD_CONFIG.developmentSimulationEnabled
+      );
+
+    }
+
+    return (
+      this.isLiveMode() &&
+      this.hasValidRewardedAdUnit()
+    );
+
   }
 
   let enabled = false;
@@ -371,28 +391,18 @@ private isPlacementConfigured(
   switch (placement) {
 
     case 'banner':
-
-      enabled =
-        this.config.placements.bannerEnabled;
-
+      enabled = this.config.placements.bannerEnabled;
       break;
 
     case 'in-feed':
-
-      enabled =
-        this.config.placements.inFeedEnabled;
-
+      enabled = this.config.placements.inFeedEnabled;
       break;
 
     case 'sidebar':
-
-      enabled =
-        this.config.placements.sidebarEnabled;
-
+      enabled = this.config.placements.sidebarEnabled;
       break;
 
     default:
-
       return false;
 
   }
@@ -402,14 +412,13 @@ private isPlacementConfigured(
   }
 
   if (this.isLiveMode()) {
-
     return this.hasValidAdSlot(placement);
-
   }
 
   return this.isPlaceholderMode();
 
 }
+
 
 
   // ===========================================
@@ -483,22 +492,58 @@ private isPlacementConfigured(
   }
 
 
+
+// =============================================
+// GOOGLE AD MANAGER CONFIGURATION
+// =============================================
+
+getAdManagerNetworkCode(): string {
+
+  return this.config.adManager.networkCode.trim();
+
+}
+
+
+getRewardedAdUnit(): string {
+
+  return this.config.adManager.rewardedAdUnit.trim();
+
+}
+
+
+hasValidRewardedAdUnit(): boolean {
+
+  const networkCode = this.getAdManagerNetworkCode();
+
+  const adUnit = this.getRewardedAdUnit();
+
+  return (
+
+    /^\d+$/.test(networkCode) &&
+
+    adUnit.startsWith(`/${networkCode}/`) &&
+
+    /^\/\d+(\/[A-Za-z0-9_.-]+)+$/.test(adUnit)
+
+  );
+
+}
+
+
+
   // ===========================================
   // IN-FEED ADVERTISEMENT INTERVAL
   // ===========================================
 
   getInFeedInterval(): number {
 
-    const interval =
-      this.config.inFeedInterval;
-
-    return (
-      Number.isSafeInteger(interval) &&
+    const interval = AD_CONFIG.inFeedInterval;
+  
+    return Number.isSafeInteger(interval) &&
       interval > 0
-    )
-      ? interval
-      : 2;
-
+        ? interval
+        : 2;
+  
   }
 
 
@@ -510,11 +555,13 @@ private isPlacementConfigured(
     index: number,
     totalItems: number
   ): boolean {
-
-    if (!this.inFeedEnabled()) {
+  
+    if (!this.canRender('in-feed')) {
+  
       return false;
+  
     }
-
+  
     if (
       !Number.isSafeInteger(index) ||
       !Number.isSafeInteger(totalItems) ||
@@ -522,13 +569,15 @@ private isPlacementConfigured(
       totalItems <= 0 ||
       index >= totalItems - 1
     ) {
+  
       return false;
+  
     }
-
+  
     return (
       (index + 1) % this.getInFeedInterval() === 0
     );
-
+  
   }
 
 

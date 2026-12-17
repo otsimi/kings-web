@@ -16,8 +16,6 @@ export const environment = {
     app: {
       name: 'Kings Predictions',
       demoMode: false,
-      showAdPlaceholders: true,
-      inFeedAdInterval: 2,
       vipPrice: 2,
       vipDurationHours: 24
     },

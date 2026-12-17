@@ -155,17 +155,11 @@ readonly showBannerAd = computed(() =>
   this.advertisementService.canRender('banner')
 );
 
-readonly showAdPlaceholders = true;
+readonly showSidebarAd = computed(() =>
+  this.advertisementService.canRender('sidebar')
+);
 
-readonly inFeedAdInterval = 2;
-
-
-  // =============================================
-  // PREDICTION STATE
-  // =============================================
-
-  readonly loading =
-    this.predictionService.loading;
+  readonly loading =this.predictionService.loading;
 
   readonly error =
     this.predictionService.error;
@@ -249,12 +243,24 @@ readonly inFeedAdInterval = 2;
     }
 
   ];
-
-
   // =============================================
+// IN-FEED ADVERTISEMENT PLACEMENT
+// =============================================
+
+shouldDisplayInFeedAd(
+  index: number,
+  totalItems: number
+): boolean {
+
+  return this.advertisementService
+    .shouldDisplayInFeedAd(index, totalItems);
+
+}
+
+ // =============================================
   // INITIALIZATION
   // =============================================
-
+  
   ngOnInit(): void {
 
     this.predictionService.startListening(

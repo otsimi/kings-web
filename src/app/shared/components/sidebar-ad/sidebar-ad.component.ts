@@ -1,22 +1,22 @@
-
 import { Component } from '@angular/core';
 
 import {
-  LucideAngularModule,
-  Image
-} from 'lucide-angular';
+  AdContainerComponent
+} from '../ad-container/ad-container.component';
 
 @Component({
+
   selector: 'app-sidebar-ad',
+
   standalone: true,
+
   imports: [
-    LucideAngularModule
+    AdContainerComponent
   ],
+
   templateUrl: './sidebar-ad.component.html',
+
   styleUrl: './sidebar-ad.component.scss'
+
 })
-export class SidebarAd {
-
-  readonly Image = Image;
-
-}
+export class SidebarAd {}

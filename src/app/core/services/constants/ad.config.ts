@@ -8,14 +8,14 @@ import {
 
 
 // =============================================
-// ADVERTISEMENT ACTIVATION
+// PRODUCTION ADVERTISEMENT APPROVAL
 // =============================================
 
 const LIVE_ADS_APPROVED = false;
 
 
 // =============================================
-// GLOBAL ADVERTISEMENT CONFIGURATION
+// ADVERTISEMENT CONFIGURATION
 // =============================================
 
 export const AD_CONFIG = {
@@ -76,7 +76,7 @@ export const AD_CONFIG = {
 
     sidebarEnabled: true,
 
-    rewardedEnabled: false,
+    rewardedEnabled: true,
 
     anchorEnabled: false
 
@@ -133,7 +133,7 @@ export const AD_SDK = {
   adManagerUrl:
     'https://securepubads.g.doubleclick.net/tag/js/gpt.js',
 
-  scriptTimeoutMs: 15000
+  scriptTimeoutMs: 15_000
 
 } as const;
 
@@ -143,22 +143,74 @@ export const AD_SDK = {
 // =============================================
 
 export const AD_LIFECYCLE = {
+
   availableWidthTimeoutMs: 10_000,
+
   fillTimeoutMs: 20_000
+
 } as const;
 
-export const AD_DIMENSIONS = {
-  banner: {
-    minHeight: 90,
-    mobileMinHeight: 50
-  },
-  inFeed: {
-    minHeight: 120
-  },
-  sidebar: {
-    minHeight: 250,
-    maxWidth: 300
-  }
+export const SINGLE_TIPS_ACCESS_CONFIG = {
+
+  temporaryFreeProductionAccess: true
+
 } as const;
+
+
+// =============================================
+// ADVERTISEMENT DIMENSIONS
+// =============================================
+
+export const AD_DIMENSIONS = {
+
+  banner: {
+
+    minHeight: 90,
+
+    mobileMinHeight: 50
+
+  },
+
+  inFeed: {
+
+    minHeight: 120
+
+  },
+
+  sidebar: {
+
+    minHeight: 250,
+
+    maxWidth: 300
+
+  }
+
+} as const;
+
+
+// =============================================
+// REWARDED ADVERTISEMENT CONFIGURATION
+// =============================================
+
+export const REWARDED_AD_CONFIG = {
+
+  storageKey: 'kings_single_tips_access_v1',
+
+  timeZone: 'Africa/Nairobi',
+
+  requestTimeoutMs: 20_000,
+
+  sessionTimeoutMs: 180_000,
+
+  developmentSimulationEnabled: true,
+
+  developmentSimulationDurationMs: 3_000
+
+} as const;
+
+
+// =============================================
+// ADVERTISEMENT LABEL
+// =============================================
 
 export const AD_LABEL = 'Advertisements';
