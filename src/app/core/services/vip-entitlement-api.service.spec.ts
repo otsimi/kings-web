@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 
-import { signal } from '@angular/core';
+import { signal, computed } from '@angular/core';
+
+import type { User } from 'firebase/auth';
 
 import { AuthService } from './auth.service';
 
@@ -38,6 +40,26 @@ describe('VipEntitlementApiService', () => {
 
   const initialized = signal(true);
 
+  const sessionGeneration = signal(0);
+
+const signingOut = signal(false);
+
+const user = computed<User | null>(() => {
+
+  const uid = userId();
+
+  if (!uid || !isAuthenticated()) {
+    return null;
+  }
+
+  return {
+    uid,
+    email: `${uid}@example.com`,
+    emailVerified: true
+  } as User;
+
+});
+
   const expectedEndpoint =
     `${environment.payment.apiBaseUrl.replace(/\/+$/, '')}` +
     '/api/entitlements/vip';
@@ -50,30 +72,62 @@ describe('VipEntitlementApiService', () => {
 
     userId.set(TEST_USER_UID);
 
-    isAuthenticated.set(true);
+  isAuthenticated.set(true);
 
-    initialized.set(true);
+  initialized.set(true);
+
+  sessionGeneration.set(1);
+
+  signingOut.set(false);
 
     getAuthTokenSpy = jasmine
       .createSpy('getAuthToken')
       .and.resolveTo(TEST_AUTH_TOKEN);
 
-    const mockAuthService = {
+      const mockAuthService = {
 
-      userId: userId.asReadonly(),
-
-      isAuthenticated:
-        isAuthenticated.asReadonly(),
-
-      initialized: initialized.asReadonly(),
-
-      getAuthToken: getAuthTokenSpy,
-
-      waitUntilReady: jasmine
-        .createSpy('waitUntilReady')
-        .and.resolveTo(undefined)
-
-    };
+        user: user,
+      
+        userId: userId.asReadonly(),
+      
+        isAuthenticated:
+          isAuthenticated.asReadonly(),
+      
+        initialized:
+          initialized.asReadonly(),
+      
+        sessionGeneration:
+          sessionGeneration.asReadonly(),
+      
+        signingOut:
+          signingOut.asReadonly(),
+      
+        getAuthToken: getAuthTokenSpy,
+      
+        waitUntilReady: jasmine
+          .createSpy('waitUntilReady')
+          .and.resolveTo(undefined),
+      
+        isCurrentAuthenticationSession: jasmine
+          .createSpy('isCurrentAuthenticationSession')
+          .and.callFake((
+            expectedUser: User,
+            expectedGeneration: number
+          ): boolean => {
+      
+            return (
+              initialized() &&
+              isAuthenticated() &&
+              !signingOut() &&
+              user() !== null &&
+              user() === expectedUser &&
+              userId() === expectedUser.uid &&
+              sessionGeneration() === expectedGeneration
+            );
+      
+          })
+      
+      };
 
     fetchSpy = spyOn(window, 'fetch');
 
@@ -163,7 +217,10 @@ describe('VipEntitlementApiService', () => {
       await service.getVipEntitlement();
 
       expect(getAuthTokenSpy)
-        .toHaveBeenCalledWith(true);
+  .toHaveBeenCalledTimes(1);
+
+expect(getAuthTokenSpy)
+  .not.toHaveBeenCalledWith(true);
 
       const options =
         fetchSpy.calls.mostRecent()
@@ -571,24 +628,33 @@ describe('VipEntitlementApiService', () => {
   // ==========================================
 
   it('should reject an HTTP authentication failure',
-    async () => {
+  async () => {
 
-      fetchSpy.and.resolveTo(
+    fetchSpy.and.callFake(async () => {
 
-        createErrorResponse(
-          401,
-          'INVALID_TOKEN',
-          'Invalid or expired authentication token'
-        )
-
+      return createErrorResponse(
+        401,
+        'INVALID_TOKEN',
+        'Invalid or expired authentication token'
       );
 
-      await expectAsync(
-        service.getVipEntitlement()
-      ).toBeRejected();
+    });
 
-    }
-  );
+    await expectAsync(
+      service.getVipEntitlement()
+    ).toBeRejected();
+
+    expect(fetchSpy)
+      .toHaveBeenCalledTimes(2);
+
+    expect(getAuthTokenSpy)
+      .toHaveBeenCalledTimes(2);
+
+    expect(getAuthTokenSpy)
+      .toHaveBeenCalledWith(true);
+
+  }
+);
 
   // ==========================================
   // TEST 19: BACKEND AND NETWORK FAILURES
@@ -627,31 +693,39 @@ describe('VipEntitlementApiService', () => {
   // ==========================================
 
   it('should reject a response after account switching',
-    async () => {
+  async () => {
 
-      fetchSpy.and.callFake(async () => {
+    fetchSpy.and.callFake(async () => {
 
-        // Simulate a different customer signing in
-        // while the entitlement request is in flight.
+      // Simulate switching to another customer
+      // while the request is in progress.
 
-        userId.set(SECOND_TEST_USER_UID);
+      userId.set(SECOND_TEST_USER_UID);
 
-        return createEntitlementResponse(
-          createActiveEntitlement()
-        );
+      sessionGeneration.update(
+        generation => generation + 1
+      );
 
-      });
+      return createEntitlementResponse(
+        createActiveEntitlement()
+      );
 
-      await expectAsync(
-        service.getVipEntitlement()
-      ).toBeRejected();
+    });
 
-      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    await expectAsync(
+      service.getVipEntitlement()
+    ).toBeRejected();
 
-      expect(userId())
-        .toBe(SECOND_TEST_USER_UID);
+    expect(fetchSpy)
+      .toHaveBeenCalledTimes(1);
 
-    }
-  );
+    expect(userId())
+      .toBe(SECOND_TEST_USER_UID);
+
+    expect(sessionGeneration())
+      .toBe(2);
+
+  }
+);
 
 });

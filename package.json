@@ -20,7 +20,10 @@
     "test:payment-sync": "ng test --watch=false --browsers=ChromeHeadless --include=src/app/core/services/payment-entitlement-sync.service.spec.ts",
     "test:payment-callback": "ng test --watch=false --browsers=ChromeHeadless --include=src/app/**/payment-callback.component.spec.ts",
     "test:payment": "npm run test:payment-sync && npm run test:payment-callback",
-    "test:advertisement": "ng test --watch=false --browsers=ChromeHeadless --include=src/app/core/services/advertisement.service.spec.ts"
+    "test:advertisement": "ng test --watch=false --browsers=ChromeHeadless --include=src/app/core/services/advertisement.service.spec.ts",
+    "test:adsense": "ng test --watch=false --browsers=ChromeHeadless --include=src/app/core/services/adsense.service.spec.ts",
+    "test:ads": "npm run test:advertisement && npm run test:adsense && npm run test:ad-container",
+    "test:ad-container": "ng test --watch=false --browsers=ChromeHeadless --include=src/app/shared/components/ad-container/ad-container.component.spec.ts"
   },
   "private": true,
   "dependencies": {

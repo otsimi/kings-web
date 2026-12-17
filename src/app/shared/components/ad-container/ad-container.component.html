@@ -1,0 +1,118 @@
+@if (canDisplay()) {
+
+    <aside
+      class="ad-container"
+      [class.ad-banner]="placement() === 'banner'"
+      [class.ad-in-feed]="placement() === 'in-feed'"
+      [class.ad-sidebar]="placement() === 'sidebar'"
+      [class.ad-placeholder-mode]="isPlaceholder()"
+      [class.ad-live-mode]="isLive()"
+      [class.ad-loading]="isLoading()"
+      [class.ad-displayed]="isDisplayed()"
+      [class.ad-no-fill]="hasNoFill()"
+      [class.ad-error]="hasError()"
+      [style.max-width.px]="maxWidth()"
+      [attr.data-placement]="placement()"
+      [attr.data-status]="status()"
+      [attr.aria-label]="label">
+  
+      <!-- Advertisement label -->
+  
+      <div class="ad-label">
+        {{ label }}
+      </div>
+  
+  
+      <!-- Advertisement content -->
+  
+      <div
+        class="ad-content"
+        [style.min-height.px]="minHeight()">
+  
+  
+        <!-- DEVELOPMENT PLACEHOLDER -->
+  
+        @if (isPlaceholder()) {
+  
+          <div
+            class="ad-placeholder"
+            aria-hidden="true">
+  
+            <svg
+              class="ad-placeholder-icon"
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round">
+  
+              <rect
+                x="3"
+                y="3"
+                width="18"
+                height="18"
+                rx="2" />
+  
+              <circle
+                cx="8.5"
+                cy="8.5"
+                r="1.5" />
+  
+              <path
+                d="m21 15-5-5L5 21" />
+  
+            </svg>
+  
+            <span class="ad-placeholder-title">
+  
+              @switch (placement()) {
+  
+                @case ('banner') {
+                  Banner Advertisement
+                }
+  
+                @case ('in-feed') {
+                  In-feed Advertisement
+                }
+  
+                @case ('sidebar') {
+                  Sidebar Advertisement
+                }
+  
+              }
+  
+            </span>
+  
+            <span class="ad-placeholder-description">
+              Development placeholder
+            </span>
+  
+          </div>
+  
+        }
+  
+  
+        <!-- LIVE GOOGLE ADSENSE -->
+  
+        @else if (isLive()) {
+  
+          <ins
+            #adElement
+            class="adsbygoogle ad-unit"
+            style="display: block;"
+            [attr.data-ad-client]="clientId()"
+            [attr.data-ad-slot]="slotId()"
+            data-ad-format="auto"
+            data-full-width-responsive="true">
+          </ins>
+  
+        }
+  
+      </div>
+  
+    </aside>
+  
+  }
