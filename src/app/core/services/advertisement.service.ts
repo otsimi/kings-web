@@ -146,6 +146,19 @@ export class AdvertisementService {
 
   });
 
+  // ===========================================
+// ADVERTISEMENT RENDERING ELIGIBILITY
+// ===========================================
+
+readonly canRenderAdvertisements = computed(() => {
+
+  return (
+    this.mode() !== 'disabled' &&
+    !this.isExcludedRoute()
+  );
+
+});
+
 
   // ===========================================
   // PLACEMENT VISIBILITY
@@ -310,66 +323,93 @@ export class AdvertisementService {
   // PLACEMENT ELIGIBILITY
   // ===========================================
 
-  canDisplay(placement: AdPlacement): boolean {
+  // ===========================================
+// PLACEMENT DISPLAY ELIGIBILITY
+// ===========================================
 
-    if (!this.adsEnabled()) {
+canDisplay(placement: AdPlacement): boolean {
+
+  return (
+    this.adsEnabled() &&
+    this.isPlacementConfigured(placement)
+  );
+
+}
+
+
+// ===========================================
+// PLACEMENT RENDERING ELIGIBILITY
+// ===========================================
+
+canRender(placement: AdPlacement): boolean {
+
+  return (
+    this.canRenderAdvertisements() &&
+    this.isPlacementConfigured(placement)
+  );
+
+}
+
+
+// ===========================================
+// PLACEMENT CONFIGURATION
+// ===========================================
+
+private isPlacementConfigured(
+  placement: AdPlacement
+): boolean {
+
+  if (
+    placement === 'rewarded' ||
+    placement === 'anchor'
+  ) {
+    return false;
+  }
+
+  let enabled = false;
+
+  switch (placement) {
+
+    case 'banner':
+
+      enabled =
+        this.config.placements.bannerEnabled;
+
+      break;
+
+    case 'in-feed':
+
+      enabled =
+        this.config.placements.inFeedEnabled;
+
+      break;
+
+    case 'sidebar':
+
+      enabled =
+        this.config.placements.sidebarEnabled;
+
+      break;
+
+    default:
+
       return false;
-    }
-
-    // These placements remain disabled
-    // until their dedicated implementation.
-
-    if (
-      placement === 'rewarded' ||
-      placement === 'anchor'
-    ) {
-      return false;
-    }
-
-    let enabled = false;
-
-    switch (placement) {
-
-      case 'banner':
-
-        enabled =
-          this.config.placements.bannerEnabled;
-
-        break;
-
-      case 'in-feed':
-
-        enabled =
-          this.config.placements.inFeedEnabled;
-
-        break;
-
-      case 'sidebar':
-
-        enabled =
-          this.config.placements.sidebarEnabled;
-
-        break;
-
-      default:
-
-        return false;
-
-    }
-
-    if (!enabled) {
-      return false;
-    }
-
-    if (this.isLiveMode()) {
-
-      return this.hasValidAdSlot(placement);
-
-    }
-
-    return this.isPlaceholderMode();
 
   }
+
+  if (!enabled) {
+    return false;
+  }
+
+  if (this.isLiveMode()) {
+
+    return this.hasValidAdSlot(placement);
+
+  }
+
+  return this.isPlaceholderMode();
+
+}
 
 
   // ===========================================

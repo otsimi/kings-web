@@ -139,38 +139,26 @@ export const AD_SDK = {
 
 
 // =============================================
-// ADVERTISEMENT DIMENSIONS
+// ADVERTISEMENT LIFECYCLE CONFIGURATION
 // =============================================
 
-export const AD_DIMENSIONS = {
-
-  banner: {
-
-    minHeight: 90,
-
-    mobileMinHeight: 50
-
-  },
-
-  inFeed: {
-
-    minHeight: 120
-
-  },
-
-  sidebar: {
-
-    minHeight: 250,
-
-    maxWidth: 300
-
-  }
-
+export const AD_LIFECYCLE = {
+  availableWidthTimeoutMs: 10_000,
+  fillTimeoutMs: 20_000
 } as const;
 
+export const AD_DIMENSIONS = {
+  banner: {
+    minHeight: 90,
+    mobileMinHeight: 50
+  },
+  inFeed: {
+    minHeight: 120
+  },
+  sidebar: {
+    minHeight: 250,
+    maxWidth: 300
+  }
+} as const;
 
-// =============================================
-// ADVERTISEMENT LABEL
-// =============================================
-
-export const AD_LABEL = 'Advertisement';
+export const AD_LABEL = 'Advertisements';

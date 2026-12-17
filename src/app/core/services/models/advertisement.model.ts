@@ -14,13 +14,22 @@ export type AdPlacement =
   | 'rewarded'
   | 'anchor';
 
-export type AdStatus =
+  export type AdStatus =
+
   | 'idle'
+
   | 'loading'
+
   | 'ready'
+
   | 'displayed'
+
   | 'no-fill'
+
+  | 'timeout'
+
   | 'error'
+
   | 'disabled';
 
 

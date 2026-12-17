@@ -1,500 +1,107 @@
-// =============================================
-// ADVERTISEMENT DESIGN TOKENS
-// =============================================
-
 $ad-background: #F8FAFC;
 $ad-live-background: #FFFFFF;
 $ad-border: #E2E8F0;
-
 $ad-label-color: #64748B;
 $ad-title-color: #475569;
 $ad-description-color: #64748B;
 $ad-icon-color: #94A3B8;
-
 $ad-border-radius: 8px;
-
 $ad-mobile-breakpoint: 767px;
 
-
-// =============================================
-// COMPONENT HOST
-// =============================================
-
 :host {
-
   display: block;
-
   width: 100%;
-
   min-width: 0;
-
   box-sizing: border-box;
-
 }
-
-:host *,
-:host *::before,
-:host *::after {
-
-  box-sizing: border-box;
-
-}
-
-
-// =============================================
-// BASE ADVERTISEMENT CONTAINER
-// =============================================
-
+:host *, :host *::before, :host *::after { box-sizing: border-box; }
 .ad-container {
-
   display: flex;
-
   flex-direction: column;
-
   width: 100%;
-
   min-width: 0;
-
   margin-inline: auto;
-
   background: $ad-live-background;
-
   border: 1px solid $ad-border;
-
   border-radius: $ad-border-radius;
-
 }
-
-
-// =============================================
-// ADVERTISEMENT LABEL
-// =============================================
-
 .ad-label {
-
   display: block;
-
   padding: 6px 12px;
-
   color: $ad-label-color;
-
   font-size: 10px;
-
   font-weight: 500;
-
   line-height: 1.4;
-
   letter-spacing: 0.5px;
-
   text-align: center;
-
   text-transform: uppercase;
-
   user-select: none;
-
 }
-
-
-// =============================================
-// ADVERTISEMENT CONTENT
-// =============================================
-
 .ad-content {
-
   position: relative;
-
   display: flex;
-
   flex-direction: column;
-
   width: 100%;
-
   min-width: 0;
-
+  min-height: var(--ad-min-height, 0px);
 }
-
-
-// =============================================
-// DEVELOPMENT PLACEHOLDER MODE
-// =============================================
-
-.ad-placeholder-mode {
-
-  background: $ad-background;
-
-  border-style: dashed;
-
-}
-
-
-// =============================================
-// DEVELOPMENT PLACEHOLDER
-// =============================================
-
+.ad-placeholder-mode { background: $ad-background; border-style: dashed; }
 .ad-placeholder {
-
   display: flex;
-
   flex: 1;
-
   flex-direction: column;
-
   align-items: center;
-
   justify-content: center;
-
   gap: 6px;
-
   width: 100%;
-
   min-width: 0;
-
   padding: 16px;
-
   text-align: center;
-
   user-select: none;
-
   pointer-events: none;
-
 }
-
-
-// =============================================
-// PLACEHOLDER ICON
-// =============================================
-
-.ad-placeholder-icon {
-
-  display: block;
-
-  flex-shrink: 0;
-
-  width: 28px;
-
-  height: 28px;
-
-  color: $ad-icon-color;
-
-}
-
-
-// =============================================
-// PLACEHOLDER TITLE
-// =============================================
-
-.ad-placeholder-title {
-
-  color: $ad-title-color;
-
-  font-size: 12px;
-
-  font-weight: 600;
-
-  line-height: 1.4;
-
-}
-
-
-// =============================================
-// PLACEHOLDER DESCRIPTION
-// =============================================
-
-.ad-placeholder-description {
-
-  color: $ad-description-color;
-
-  font-size: 10px;
-
-  font-weight: 400;
-
-  line-height: 1.4;
-
-}
-
-
-// =============================================
-// BANNER ADVERTISEMENT
-// =============================================
-
+.ad-placeholder-icon { display: block; flex-shrink: 0; width: 28px; height: 28px; color: $ad-icon-color; }
+.ad-placeholder-title { color: $ad-title-color; font-size: 12px; font-weight: 600; line-height: 1.4; }
+.ad-placeholder-description { color: $ad-description-color; font-size: 10px; font-weight: 400; line-height: 1.4; }
 .ad-banner {
-
   margin-block: 12px;
-
-  .ad-placeholder {
-
-    padding: 8px 16px;
-
-    gap: 4px;
-
-  }
-
-  .ad-placeholder-icon {
-
-    width: 24px;
-
-    height: 24px;
-
-  }
-
+  .ad-placeholder { padding: 8px 16px; gap: 4px; }
+  .ad-placeholder-icon { width: 24px; height: 24px; }
 }
-
-
-// =============================================
-// IN-FEED ADVERTISEMENT
-// =============================================
-
 .ad-in-feed {
-
   margin-block: 16px;
-
-  .ad-placeholder {
-
-    padding: 16px;
-
-    gap: 6px;
-
-  }
-
-  .ad-placeholder-icon {
-
-    width: 30px;
-
-    height: 30px;
-
-  }
-
+  .ad-placeholder { padding: 16px; gap: 6px; }
+  .ad-placeholder-icon { width: 30px; height: 30px; }
 }
-
-
-// =============================================
-// SIDEBAR ADVERTISEMENT
-// =============================================
-
 .ad-sidebar {
-
   width: 100%;
-
-  max-width: 300px;
-
   margin-block: 12px;
-
   margin-inline: auto;
-
-  .ad-placeholder {
-
-    padding: 24px 16px;
-
-    gap: 10px;
-
-  }
-
-  .ad-placeholder-icon {
-
-    width: 40px;
-
-    height: 40px;
-
-  }
-
+  .ad-placeholder { padding: 24px 16px; gap: 10px; }
+  .ad-placeholder-icon { width: 40px; height: 40px; }
 }
-
-
-// =============================================
-// LIVE GOOGLE ADSENSE MODE
-// =============================================
-
-.ad-live-mode {
-
-  background: $ad-live-background;
-
-  border-color: transparent;
-
-}
-
-
-// =============================================
-// GOOGLE ADSENSE ELEMENT
-// =============================================
-
-.ad-unit {
-
-  display: block;
-
-  width: 100%;
-
-  min-width: 0;
-
-}
-
-
-// =============================================
-// ADVERTISEMENT LOADING STATE
-// =============================================
-
-.ad-live-mode.ad-loading {
-
-  .ad-content {
-
-    background: $ad-background;
-
-  }
-
-}
-
-
-// =============================================
-// SUCCESSFULLY DISPLAYED ADVERTISEMENT
-// =============================================
-
-.ad-live-mode.ad-displayed {
-
-  .ad-content {
-
-    background: transparent;
-
-  }
-
-}
-
-
-// =============================================
-// NO-FILL STATE
-// =============================================
-
-.ad-live-mode.ad-no-fill {
-
-  display: none;
-
-}
-
-
-// =============================================
-// ADVERTISEMENT ERROR STATE
-// =============================================
-
-.ad-live-mode.ad-error {
-
-  display: none;
-
-}
-
-
-// =============================================
-// MOBILE RESPONSIVE STYLING
-// =============================================
-
+.ad-live-mode { background: $ad-live-background; border-color: transparent; }
+.ad-unit { display: block; width: 100%; min-width: 0; }
+.ad-live-mode.ad-loading .ad-content { background: $ad-background; }
+.ad-live-mode.ad-timeout .ad-content,
+.ad-live-mode.ad-displayed .ad-content { background: transparent; }
+.ad-live-mode.ad-no-fill { display: none; }
+// Keep uncertain SDK failures visible rather than hiding a possible late ad.
+.ad-live-mode.ad-error .ad-content { background: transparent; }
 @media (max-width: $ad-mobile-breakpoint) {
-
-  .ad-container {
-
-    border-radius: 6px;
-
-  }
-
-  .ad-label {
-
-    padding: 4px 8px;
-
-    font-size: 9px;
-
-  }
-
-
-  // ===========================================
-  // MOBILE BANNER
-  // ===========================================
-
+  .ad-container { border-radius: 6px; }
+  .ad-label { padding: 4px 8px; font-size: 9px; }
+  .ad-content { min-height: var(--ad-mobile-min-height, var(--ad-min-height, 0px)); }
   .ad-banner {
-
     margin-block: 8px;
-
-    .ad-content {
-
-      min-height: 50px !important;
-
-    }
-
-    .ad-placeholder {
-
-      flex-direction: row;
-
-      flex-wrap: wrap;
-
-      gap: 6px;
-
-      padding: 8px;
-
-    }
-
-    .ad-placeholder-icon {
-
-      width: 18px;
-
-      height: 18px;
-
-    }
-
-    .ad-placeholder-title {
-
-      font-size: 11px;
-
-    }
-
-    .ad-placeholder-description {
-
-      display: none;
-
-    }
-
+    .ad-placeholder { flex-direction: row; flex-wrap: wrap; gap: 6px; padding: 8px; }
+    .ad-placeholder-icon { width: 18px; height: 18px; }
+    .ad-placeholder-title { font-size: 11px; }
+    .ad-placeholder-description { display: none; }
   }
-
-
-  // ===========================================
-  // MOBILE IN-FEED
-  // ===========================================
-
-  .ad-in-feed {
-
-    margin-block: 12px;
-
-    .ad-placeholder {
-
-      padding: 12px;
-
-    }
-
-  }
-
-
-  // ===========================================
-  // MOBILE SIDEBAR
-  // ===========================================
-
-  .ad-sidebar {
-
-    margin-block: 8px;
-
-    margin-inline: auto;
-
-  }
-
+  .ad-in-feed { margin-block: 12px; .ad-placeholder { padding: 12px; } }
+  .ad-sidebar { margin-block: 8px; margin-inline: auto; }
 }
-
-
-// =============================================
-// REDUCED MOTION PREFERENCE
-// =============================================
-
 @media (prefers-reduced-motion: reduce) {
-
-  .ad-container,
-  .ad-placeholder {
-
-    animation: none;
-
-    transition: none;
-
-  }
-
+  .ad-container, .ad-placeholder { animation: none; transition: none; }
 }

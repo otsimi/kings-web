@@ -93,8 +93,19 @@ export class AdSenseService {
 
   private sdkLoaded = false;
 
-  private readonly initializedElements =
-    new WeakSet<HTMLElement>();
+  // ===========================================
+// ADVERTISEMENT ELEMENT STATE
+// ===========================================
+
+private readonly elementStates = new WeakMap<
+  HTMLElement,
+  {
+    placement: AdPlacement;
+    clientId: string;
+    slotId: string;
+    status: 'submitting' | 'submitted' | 'failed';
+  }
+>();
 
 
   // ===========================================
@@ -434,92 +445,249 @@ export class AdSenseService {
   // ===========================================
   // DISPLAY ADVERTISEMENT
   // ===========================================
+async initializeAd(
+  element: HTMLElement,
+  placement: AdPlacement
+): Promise<boolean> {
 
-  async initializeAd(
-    element: HTMLElement,
-    placement: AdPlacement
-  ): Promise<boolean> {
+  // -----------------------------------------
+  // VALIDATE SUPPORTED PLACEMENT
+  // -----------------------------------------
 
-    if (
-      placement !== 'banner' &&
-      placement !== 'in-feed' &&
-      placement !== 'sidebar'
-    ) {
-      return false;
-    }
+  if (
+    placement !== 'banner' &&
+    placement !== 'in-feed' &&
+    placement !== 'sidebar'
+  ) {
+    return false;
+  }
 
-    if (
-      !this.canLoadSdk() ||
-      !this.advertisementService.canDisplay(placement)
-    ) {
-      return false;
-    }
 
-    if (
-      !this.isValidAdElement(element, placement)
-    ) {
-      return false;
-    }
+  // -----------------------------------------
+  // VALIDATE ADVERTISEMENT ELIGIBILITY
+  // -----------------------------------------
 
-    if (this.initializedElements.has(element)) {
-      return true;
-    }
+  if (
+    !this.canLoadSdk() ||
+    !this.advertisementService.canDisplay(
+      placement
+    )
+  ) {
+    return false;
+  }
 
-    const ready = await this.initialize();
 
-    if (!ready) {
-      return false;
-    }
+  // -----------------------------------------
+  // VALIDATE ELEMENT CONFIGURATION
+  // -----------------------------------------
 
-    // Recheck after asynchronous SDK loading.
+  const clientId =
+    this.advertisementService
+      .getAdSenseClientId();
 
-    if (
-      !this.canLoadSdk() ||
-      !this.advertisementService.canDisplay(placement) ||
-      !this.isValidAdElement(element, placement)
-    ) {
-      return false;
-    }
+  const slotId =
+    this.advertisementService
+      .getAdSlot(placement);
 
-    // Prevent concurrent duplicate initialization.
+  if (
+    !element ||
+    !element.isConnected ||
+    element.ownerDocument !== this.document ||
+    element.tagName !== 'INS' ||
+    !element.classList.contains('adsbygoogle') ||
+    !clientId ||
+    !slotId ||
+    element.getAttribute('data-ad-client') !== clientId ||
+    element.getAttribute('data-ad-slot') !== slotId
+  ) {
+    return false;
+  }
 
-    if (this.initializedElements.has(element)) {
-      return true;
-    }
 
-    const browser = this.browserWindow;
+  // -----------------------------------------
+  // CHECK EXISTING ELEMENT STATE
+  // -----------------------------------------
 
-    if (!browser) {
-      return false;
-    }
+  const existingState =
+    this.elementStates.get(element);
 
-    try {
+  if (existingState) {
 
-      this.initializedElements.add(element);
-
-      browser.adsbygoogle =
-        browser.adsbygoogle || [];
-
-      browser.adsbygoogle.push({});
-
-      return true;
-
-    } catch (error: unknown) {
-
-      // Do not automatically resubmit this element.
-      // Its SDK processing state may be uncertain.
-
-      this.errorState.set(
-        error instanceof Error
-          ? error.message
-          : 'Advertisement initialization failed.'
-      );
-
-      return false;
-
-    }
+    return (
+      existingState.status === 'submitted' &&
+      existingState.placement === placement &&
+      existingState.clientId === clientId &&
+      existingState.slotId === slotId
+    );
 
   }
+
+
+  // -----------------------------------------
+  // VALIDATE NEW ELEMENT
+  // -----------------------------------------
+
+  if (
+    !this.isValidAdElement(
+      element,
+      placement
+    )
+  ) {
+    return false;
+  }
+
+
+  // -----------------------------------------
+  // INITIALIZE GOOGLE ADSENSE SDK
+  // -----------------------------------------
+
+  const ready = await this.initialize();
+
+  if (!ready) {
+    return false;
+  }
+
+
+  // -----------------------------------------
+  // RECHECK AFTER ASYNCHRONOUS INITIALIZATION
+  // -----------------------------------------
+
+  if (
+    !this.canLoadSdk() ||
+    !this.advertisementService.canDisplay(
+      placement
+    )
+  ) {
+    return false;
+  }
+
+  if (
+    !element.isConnected ||
+    element.ownerDocument !== this.document ||
+    this.advertisementService
+      .getAdSenseClientId() !== clientId ||
+    this.advertisementService
+      .getAdSlot(placement) !== slotId ||
+    element.getAttribute('data-ad-client') !== clientId ||
+    element.getAttribute('data-ad-slot') !== slotId
+  ) {
+    return false;
+  }
+
+
+  // -----------------------------------------
+  // PREVENT CONCURRENT DUPLICATE SUBMISSIONS
+  // -----------------------------------------
+
+  const latestState =
+    this.elementStates.get(element);
+
+  if (latestState) {
+
+    return (
+      latestState.status === 'submitted' &&
+      latestState.placement === placement &&
+      latestState.clientId === clientId &&
+      latestState.slotId === slotId
+    );
+
+  }
+
+  if (
+    !this.isValidAdElement(
+      element,
+      placement
+    )
+  ) {
+    return false;
+  }
+
+
+  // -----------------------------------------
+  // VALIDATE BROWSER ENVIRONMENT
+  // -----------------------------------------
+
+  const browser = this.browserWindow;
+
+  if (!browser) {
+    return false;
+  }
+
+
+  // -----------------------------------------
+  // REGISTER SUBMISSION ATTEMPT
+  // -----------------------------------------
+
+  this.elementStates.set(element, {
+
+    placement,
+
+    clientId,
+
+    slotId,
+
+    status: 'submitting'
+
+  });
+
+
+  // -----------------------------------------
+  // SUBMIT ADVERTISEMENT
+  // -----------------------------------------
+
+  try {
+
+    browser.adsbygoogle =
+      browser.adsbygoogle || [];
+
+    browser.adsbygoogle.push({});
+
+    this.elementStates.set(element, {
+
+      placement,
+
+      clientId,
+
+      slotId,
+
+      status: 'submitted'
+
+    });
+
+    return true;
+
+  } catch (error: unknown) {
+
+    // SDK processing may be uncertain.
+    // Never automatically resubmit this element.
+
+    this.elementStates.set(element, {
+
+      placement,
+
+      clientId,
+
+      slotId,
+
+      status: 'failed'
+
+    });
+
+    this.errorState.set(
+
+      error instanceof Error
+
+        ? error.message
+
+        : 'Advertisement initialization failed.'
+
+    );
+
+    return false;
+
+  }
+
+}
 
 
   // ===========================================
@@ -586,26 +754,50 @@ export class AdSenseService {
   // ADVERTISEMENT STATUS
   // ===========================================
 
-  getAdStatus(element: HTMLElement): AdStatus {
+  // ===========================================
+// ADVERTISEMENT STATUS
+// ===========================================
 
-    const status =
-      element.getAttribute('data-ad-status');
+getAdStatus(
+  element: HTMLElement
+): AdStatus {
 
-    if (status === 'filled') {
-      return 'displayed';
-    }
+  const state =
+    this.elementStates.get(element);
 
-    if (status === 'unfilled') {
-      return 'no-fill';
-    }
+  if (state?.status === 'failed') {
 
-    if (this.initializedElements.has(element)) {
-      return 'loading';
-    }
-
-    return 'idle';
+    return 'error';
 
   }
+
+  const status =
+    element.getAttribute('data-ad-status');
+
+  if (status === 'filled') {
+
+    return 'displayed';
+
+  }
+
+  if (status === 'unfilled') {
+
+    return 'no-fill';
+
+  }
+
+  if (
+    state?.status === 'submitting' ||
+    state?.status === 'submitted'
+  ) {
+
+    return 'loading';
+
+  }
+
+  return 'idle';
+
+}
 
 
   // ===========================================
