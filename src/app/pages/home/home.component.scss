@@ -476,16 +476,30 @@
     display: none;
   }
   
-  // =============================================
-  // ADVERTISEMENT COMPONENTS
-  // =============================================
-  
-  app-banner-ad,
-  app-in-feed-ad {
-    display: block;
-    width: 100%;
-    min-width: 0;
-  }
+ // =============================================
+// ADVERTISEMENT COMPONENTS
+// =============================================
+
+.banner-ad-section {
+
+  width: 100%;
+
+  min-width: 0;
+
+  box-sizing: border-box;
+
+}
+
+app-banner-ad,
+app-in-feed-ad {
+
+  display: block;
+
+  width: 100%;
+
+  min-width: 0;
+
+}
   
   // =============================================
   // PLATFORM FEATURES

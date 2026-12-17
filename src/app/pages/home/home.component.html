@@ -99,18 +99,18 @@
 
 
   <!-- =============================================
-       TOP BANNER ADVERTISEMENT
-       ============================================= -->
+     TOP BANNER ADVERTISEMENT
+     ============================================= -->
 
-  @if (showAdPlaceholders) {
+@if (showBannerAd()) {
 
-    <section class="section">
+  <section class="section banner-ad-section">
 
-      <app-banner-ad />
+    <app-banner-ad />
 
-    </section>
+  </section>
 
-  }
+}
 
 
   <!-- =============================================
@@ -600,18 +600,18 @@
 
 
   <!-- =============================================
-       BOTTOM BANNER ADVERTISEMENT
-       ============================================= -->
+     BOTTOM BANNER ADVERTISEMENT
+     ============================================= -->
 
-  @if (showAdPlaceholders) {
+@if (showBannerAd()) {
 
-    <section class="section">
+  <section class="section banner-ad-section">
 
-      <app-banner-ad />
+    <app-banner-ad />
 
-    </section>
+  </section>
 
-  }
+}
 
 
   <!-- =============================================

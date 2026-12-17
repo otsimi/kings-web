@@ -45,6 +45,9 @@ import { SidebarAd } from
 import { VipCard } from
   '../../shared/components/vip-card/vip-card/vip-card.component';
 
+  import { AdvertisementService } from
+  '../../core/services/advertisement.service';
+
 
 // =============================================
 // SERVICES
@@ -107,6 +110,9 @@ export class Home implements OnInit, OnDestroy {
     private readonly backendAuthService =
   inject(BackendAuthService);
 
+  private readonly advertisementService =
+  inject(AdvertisementService);
+
 
   // =============================================
   // ICONS
@@ -133,16 +139,25 @@ export class Home implements OnInit, OnDestroy {
 
 
   // =============================================
-  // DASHBOARD CONFIGURATION
-  // =============================================
+// DASHBOARD CONFIGURATION
+// =============================================
 
-  readonly currentPredictionLimit = 6;
+readonly currentPredictionLimit = 6;
 
-  readonly pastPredictionLimit = 4;
+readonly pastPredictionLimit = 4;
 
-  readonly showAdPlaceholders = true;
 
-  readonly inFeedAdInterval = 2;
+// =============================================
+// ADVERTISEMENT CONFIGURATION
+// =============================================
+
+readonly showBannerAd = computed(() =>
+  this.advertisementService.canRender('banner')
+);
+
+readonly showAdPlaceholders = true;
+
+readonly inFeedAdInterval = 2;
 
 
   // =============================================

@@ -1,20 +1,15 @@
+// =============================================
+// BANNER ADVERTISEMENT HOST
+// =============================================
+
 :host {
-    display: block;
-    width: 100%;
-  }
-  
-  .ad-container {
-    margin: 0;
-  }
-  
-  .ad-placeholder {
-    min-height: 90px;
-  }
-  
-  @media (max-width: 767px) {
-  
-    .ad-placeholder {
-      min-height: 100px;
-    }
-  }
-  
+
+  display: block;
+
+  width: 100%;
+
+  min-width: 0;
+
+  box-sizing: border-box;
+
+}
