@@ -293,54 +293,83 @@
         </ul>
   
   
-        <!-- PURCHASE ACTION -->
-  
-        @if (!isAuthenticated()) {
-  
-          <a
-            routerLink="/login"
-            [queryParams]="{ returnUrl: '/vip' }"
-            class="primary-button">
-  
-            Sign In to Continue
-  
-          </a>
-  
-          <p class="register-text">
-  
-            Don't have an account?
-  
-            <a routerLink="/register">
-              Create account
-            </a>
-  
-          </p>
-  
-        } @else if (canPurchase()) {
-  
-            <a
-            routerLink="/checkout"
-            class="primary-button">
-          
-            {{ purchaseButtonText() }}
-          
-          </a>
-  
-        } @else {
-  
-          <button
-            type="button"
-            class="primary-button"
-            disabled>
-  
-            Payments Currently Unavailable
-  
-          </button>
-  
-        }
-  
-  
-        <!-- PAYMENT METHODS -->
+       
+<!-- PURCHASE ACTION -->
+
+@if (!purchasesAvailable()) {
+
+  <div
+    class="purchase-unavailable"
+    role="status">
+
+    <strong>
+      VIP Purchases Unavailable
+    </strong>
+
+    <p>
+      {{ purchaseAvailabilityMessage() }}
+    </p>
+
+    <a routerLink="/support">
+      Contact Support
+    </a>
+
+  </div>
+
+  <button
+    type="button"
+    class="primary-button"
+    disabled>
+
+    Purchases Currently Unavailable
+
+  </button>
+
+} @else if (!isAuthenticated()) {
+
+  <a
+    routerLink="/login"
+    [queryParams]="{ returnUrl: '/vip' }"
+    class="primary-button">
+
+    Sign In to Continue
+
+  </a>
+
+  <p class="register-text">
+
+    Don't have an account?
+
+    <a routerLink="/register">
+      Create account
+    </a>
+
+  </p>
+
+} @else if (canPurchase()) {
+
+  <a
+    routerLink="/checkout"
+    class="primary-button">
+
+    {{ purchaseButtonText() }}
+
+  </a>
+
+} @else {
+
+  <button
+    type="button"
+    class="primary-button"
+    disabled>
+
+    Payments Currently Unavailable
+
+  </button>
+
+}
+
+<!-- Payment methods -->
   
         <div class="payment-methods">
   

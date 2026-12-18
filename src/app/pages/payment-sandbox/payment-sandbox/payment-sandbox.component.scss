@@ -40,3 +40,57 @@ button:focus-visible, a:focus-visible { outline: 3px solid #995600; outline-offs
 .checkout-footer { text-align: center; color: #64748b; font-size: 12px; line-height: 1.7; padding: 24px 0; }
 @media (max-width: 480px) { .checkout-page { padding: 20px 12px 80px; } .panel, .product { padding: 18px; } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+
+// ==========================================
+// PURCHASE AVAILABILITY
+// ==========================================
+
+.availability-notice {
+
+    padding: 18px;
+  
+    margin-bottom: 18px;
+  
+    border: 1px solid #f4d47a;
+    border-radius: 12px;
+  
+    background: #fff7df;
+    color: #805000;
+  
+    h2 {
+      margin: 0 0 10px;
+      color: #805000;
+      font-size: 19px;
+    }
+  
+    strong {
+      font-size: 14px;
+      font-weight: 800;
+    }
+  
+    p {
+      margin: 8px 0;
+      color: #805000;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+  
+  }
+  
+  .support-link {
+  
+    display: block;
+  
+    margin-top: 18px;
+  
+    color: #995600;
+  
+    text-align: center;
+    text-decoration: underline;
+  
+    font-size: 14px;
+    font-weight: 700;
+  
+  }
+  

@@ -3,7 +3,9 @@ import { CommonModule } from '@angular/common';
 import {
   Component,
   computed,
-  inject
+  inject,
+  effect,
+  untracked
 } from '@angular/core';
 
 import { RouterLink } from '@angular/router';
@@ -17,10 +19,8 @@ import {
 } from '../../core/services/vip-entitlement.service';
 
 import {
-  environment
-} from '../../../environments/environment';
-
-import { effect, untracked } from '@angular/core';
+  PaymentSandboxService
+} from '../../core/services/payment-sandbox.service';
 
 import {
   PredictionService
@@ -30,9 +30,12 @@ import {
   PredictionCard
 } from '../../shared/components/prediction-card/prediction-card.component';
 
+import {
+  environment
+} from '../../../environments/environment';
+
 
 @Component({
-
   selector: 'app-vip',
 
   standalone: true,
@@ -46,11 +49,7 @@ import {
   templateUrl: './vip.component.html',
 
   styleUrl: './vip.component.scss'
-
 })
-
-
-
 export class VipComponent {
 
   // ==========================================
@@ -62,6 +61,12 @@ export class VipComponent {
 
   private readonly vipEntitlementService =
     inject(VipEntitlementService);
+
+  private readonly paymentService =
+    inject(PaymentSandboxService);
+
+  private readonly predictionService =
+    inject(PredictionService);
 
 
   // ==========================================
@@ -78,7 +83,21 @@ export class VipComponent {
     environment.payment.durationHours;
 
   readonly sandboxEnabled =
-    environment.payment.sandboxEnabled;
+    this.paymentService.sandboxEnabled;
+
+
+  // ==========================================
+  // PURCHASE AVAILABILITY
+  // ==========================================
+
+  readonly vipPurchasesEnabled =
+    this.paymentService.vipPurchasesEnabled;
+
+  readonly purchasesAvailable =
+    this.paymentService.canInitializePayment;
+
+  readonly purchaseAvailabilityMessage =
+    this.paymentService.purchaseAvailabilityMessage;
 
 
   // ==========================================
@@ -163,9 +182,13 @@ export class VipComponent {
   );
 
 
+  // ==========================================
+  // PURCHASE ELIGIBILITY
+  // ==========================================
+
   readonly canPurchase = computed(() =>
 
-    this.sandboxEnabled &&
+    this.purchasesAvailable() &&
 
     this.authInitialized() &&
 
@@ -185,18 +208,16 @@ export class VipComponent {
     const totalSeconds =
       this.durationHours * 3600;
 
+    if (totalSeconds <= 0) {
+      return 0;
+    }
+
     return Math.min(
-
       100,
-
       Math.max(
-
         0,
-
         (this.remainingSeconds() / totalSeconds) * 100
-
       )
-
     );
 
   });
@@ -214,14 +235,75 @@ export class VipComponent {
 
 
   // ==========================================
+  // VIP PREDICTIONS
+  // ==========================================
+
+  readonly vipPredictions = computed(() => {
+
+    if (!this.hasVipAccess()) {
+      return [];
+    }
+
+    return this.predictionService
+      .currentPredictions()
+      .filter(prediction => prediction.category === '4');
+
+  });
+
+
+  // ==========================================
+  // INITIALIZATION
+  // ==========================================
+
+  constructor() {
+
+    effect((onCleanup) => {
+
+      const hasAccess =
+        this.hasVipAccess();
+
+      const uid =
+        this.authService.userId();
+
+      if (!hasAccess || !uid) {
+        return;
+      }
+
+      untracked(() => {
+
+        this.predictionService.startListening('4');
+
+      });
+
+      onCleanup(() => {
+
+        untracked(() => {
+
+          this.predictionService.stopListening();
+
+        });
+
+      });
+
+    }, {
+      allowSignalWrites: true
+    });
+
+  }
+
+
+  // ==========================================
   // ENTITLEMENT RETRY
   // ==========================================
 
   async retryEntitlement(): Promise<void> {
 
     if (
+
       !this.isAuthenticated() ||
+
       this.isLoading()
+
     ) {
       return;
     }
@@ -229,65 +311,20 @@ export class VipComponent {
     await this.vipEntitlementService.refresh();
 
   }
-  private readonly predictionService =
-  inject(PredictionService);
 
-  readonly vipPredictions = computed(() => {
 
-    if (!this.hasVipAccess()) {
-      return [];
-    }
-  
-    return this.predictionService
-      .currentPredictions()
-      .filter(prediction => prediction.category === '4');
-  
-  });
-
-  constructor() {
-
-    effect((onCleanup) => {
-  
-      const hasAccess = this.hasVipAccess();
-  
-      const uid = this.authService.userId();
-  
-      if (!hasAccess || !uid) {
-        return;
-      }
-  
-      untracked(() => {
-  
-        this.predictionService.startListening('4');
-  
-      });
-  
-      onCleanup(() => {
-  
-        untracked(() => {
-  
-          this.predictionService.stopListening();
-  
-        });
-  
-      });
-  
-    }, {
-  
-      allowSignalWrites: true
-  
-    });
-  
-  }
+  // ==========================================
+  // REFRESH VIP PREDICTIONS
+  // ==========================================
 
   refreshPredictions(): void {
 
     if (!this.hasVipAccess()) {
       return;
     }
-  
+
     this.predictionService.retry();
-  
+
   }
 
 }

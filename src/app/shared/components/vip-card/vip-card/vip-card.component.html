@@ -94,6 +94,26 @@
 
   } @else {
 
+
+@if (!purchasesAvailable()) {
+
+  <div
+    class="expired-notice"
+    role="status">
+
+    <strong>
+      VIP Purchases Unavailable
+    </strong>
+
+    <p>
+      {{ purchaseAvailabilityMessage() }}
+    </p>
+
+  </div>
+
+}
+
+
     @if (isExpired()) {
 
       <div class="expired-notice">

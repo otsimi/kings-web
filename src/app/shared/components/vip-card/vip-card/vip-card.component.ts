@@ -13,18 +13,26 @@ import {
   ArrowRight
 } from 'lucide-angular';
 
-import { AuthService } from
-  '../../../../core/services/auth.service';
+import {
+  AuthService
+} from '../../../../core/services/auth.service';
 
-import { VipEntitlementService } from
-  '../../../../core/services/vip-entitlement.service';
+import {
+  VipEntitlementService
+} from '../../../../core/services/vip-entitlement.service';
 
-import { environment } from
-  '../../../../../environments/environment';
+import {
+  PaymentSandboxService
+} from '../../../../core/services/payment-sandbox.service';
+
+import {
+  environment
+} from '../../../../../environments/environment';
 
 
 @Component({
   selector: 'app-vip-card',
+
   standalone: true,
 
   imports: [
@@ -33,9 +41,14 @@ import { environment } from
   ],
 
   templateUrl: './vip-card.component.html',
+
   styleUrl: './vip-card.component.scss'
 })
 export class VipCard {
+
+  // ==========================================
+  // SERVICES
+  // ==========================================
 
   private readonly authService =
     inject(AuthService);
@@ -43,15 +56,24 @@ export class VipCard {
   private readonly vipEntitlementService =
     inject(VipEntitlementService);
 
+  private readonly paymentService =
+    inject(PaymentSandboxService);
 
+
+  // ==========================================
   // ICONS
+  // ==========================================
 
   readonly Crown = Crown;
+
   readonly CircleCheck = CircleCheck;
+
   readonly ArrowRight = ArrowRight;
 
 
+  // ==========================================
   // PRODUCT CONFIGURATION
+  // ==========================================
 
   readonly price =
     environment.payment.vipPrice;
@@ -76,7 +98,20 @@ export class VipCard {
   ];
 
 
+  // ==========================================
+  // PURCHASE AVAILABILITY
+  // ==========================================
+
+  readonly purchasesAvailable =
+    this.paymentService.canInitializePayment;
+
+  readonly purchaseAvailabilityMessage =
+    this.paymentService.purchaseAvailabilityMessage;
+
+
+  // ==========================================
   // AUTHENTICATION
+  // ==========================================
 
   readonly authInitialized =
     this.authService.initialized;
@@ -85,7 +120,9 @@ export class VipCard {
     this.authService.isAuthenticated;
 
 
+  // ==========================================
   // VIP ENTITLEMENT
+  // ==========================================
 
   readonly entitlement =
     this.vipEntitlementService.entitlement;
@@ -109,7 +146,9 @@ export class VipCard {
     this.vipEntitlementService.remainingSeconds;
 
 
+  // ==========================================
   // COMPUTED UI STATE
+  // ==========================================
 
   readonly isLoading = computed(() =>
 
@@ -149,33 +188,57 @@ export class VipCard {
     }
 
     return Math.min(
+
       100,
+
       Math.max(
+
         0,
+
         this.remainingSeconds() /
           totalSeconds * 100
+
       )
+
     );
 
   });
 
 
+  // ==========================================
+  // BUTTON TEXT
+  // ==========================================
+
   readonly buttonText = computed(() => {
 
     if (this.isLoading()) {
+
       return 'View VIP Details';
+
     }
 
     if (this.statusUnavailable()) {
+
       return 'Check VIP Status';
+
     }
 
     if (this.hasVipAccess()) {
+
       return 'View VIP Predictions';
+
+    }
+
+    if (!this.purchasesAvailable()) {
+
+      return 'View VIP Details';
+
     }
 
     if (this.isExpired()) {
+
       return 'Renew VIP Access';
+
     }
 
     return 'Unlock VIP Access';
