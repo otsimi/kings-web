@@ -1,6 +1,7 @@
 import {
   Component,
   computed,
+  effect,
   inject,
   signal,
   DestroyRef
@@ -15,8 +16,9 @@ import {
 
 import { filter } from 'rxjs';
 
-import { takeUntilDestroyed } from
-  '@angular/core/rxjs-interop';
+import {
+  takeUntilDestroyed
+} from '@angular/core/rxjs-interop';
 
 import { Header } from
   './shared/components/header/header.component';
@@ -35,6 +37,9 @@ import { VipEntitlementService } from
 
 import { AppSettingsService } from
   './core/services/app-settings.service';
+
+import { SeoService } from
+  './core/services/seo.service';
 
 
 @Component({
@@ -76,6 +81,9 @@ export class App {
 
   private readonly appSettingsService =
     inject(AppSettingsService);
+
+  private readonly seoService =
+    inject(SeoService);
 
 
   // ==========================================
@@ -131,7 +139,9 @@ export class App {
   readonly currentPath = computed(() => {
 
     const urlTree =
-      this.router.parseUrl(this.currentUrl());
+      this.router.parseUrl(
+        this.currentUrl()
+      );
 
     const segments =
       urlTree.root.children[PRIMARY_OUTLET]
@@ -177,6 +187,8 @@ export class App {
 
   constructor() {
 
+    // ROUTER SYNCHRONIZATION
+
     this.router.events
 
       .pipe(
@@ -196,7 +208,27 @@ export class App {
           event.urlAfterRedirects
         );
 
+        this.seoService.updatePage(
+          this.currentPath(),
+          this.showMaintenance()
+        );
+
       });
+
+
+    // REACTIVE SEO SYNCHRONIZATION
+
+    effect(() => {
+
+      this.seoService.updatePage(
+
+        this.currentPath(),
+
+        this.showMaintenance()
+
+      );
+
+    });
 
   }
 

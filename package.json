@@ -25,7 +25,8 @@
     "test:ads": "npm run test:advertisement && npm run test:adsense && npm run test:ad-container",
     "test:ad-container": "ng test --watch=false --browsers=ChromeHeadless --include=src/app/shared/components/ad-container/ad-container.component.spec.ts",
     "test:banner-ad": "ng test --watch=false --browsers=ChromeHeadless --include=src/app/shared/components/banner-ad/banner-ad.component.spec.ts",
-    "test:home": "ng test --watch=false --browsers=ChromeHeadless --include=src/app/pages/home/home.component.spec.ts"
+    "test:home": "ng test --watch=false --browsers=ChromeHeadless --include=src/app/pages/home/home.component.spec.ts",
+    "generate:sitemap": "node scripts/generate-sitemap.mjs"
   },
   "private": true,
   "dependencies": {

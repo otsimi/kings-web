@@ -20,8 +20,6 @@ import {
   takeUntilDestroyed
 } from '@angular/core/rxjs-interop';
 
-import { Title } from '@angular/platform-browser';
-
 import {
   LucideAngularModule,
   ArrowRight,
@@ -117,9 +115,6 @@ export class Predictions
 
   private readonly router =
     inject(Router);
-
-  private readonly titleService =
-    inject(Title);
 
   private readonly destroyRef =
     inject(DestroyRef);
@@ -453,17 +448,6 @@ private loadCategory(
     return;
 
   }
-
-  
-
-
-  // ===========================================
-  // PAGE TITLE
-  // ===========================================
-
-  this.titleService.setTitle(
-    `${config.title} | Kings Predictions`
-  );
 
 
   // ===========================================
