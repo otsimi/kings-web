@@ -1,2 +1,7 @@
+# Kings Predictions
+# Search engine crawling policy
+
 User-agent: *
-Disallow: /
+Allow: /
+
+# Sitemap URL will be configured during production deployment.

@@ -8,7 +8,7 @@ import type {
     siteName: 'Kings Predictions',
   
     // Set the official HTTPS domain before deployment.
-    siteUrl: '',
+    siteUrl: 'https://example.com',
   
     locale: 'en_KE',
   
@@ -16,7 +16,7 @@ import type {
       'Explore daily football and basketball predictions, free match tips, historical results and premium VIP predictions on Kings Predictions.',
   
     // Configure after creating the social sharing image.
-    socialImagePath: ''
+    socialImagePath: '/images/og-image.png',
   
   };
   
