@@ -92,10 +92,16 @@ export class PaymentSandboxService {
 
   readonly purchaseAvailabilityMessage = computed(() => {
 
+    if (environment.production) {
+
+      return 'VIP purchases are not yet available on the website. Please check back soon.';
+    
+    }
+    
     if (!this.sandboxEnabled) {
-
+    
       return 'Payment sandbox is disabled.';
-
+    
     }
 
     if (this.appSettingsService.maintenanceMode()) {
@@ -627,11 +633,13 @@ export class PaymentSandboxService {
 
   openCheckout(authorizationUrl: string): void {
 
+    this.assertPaymentAvailable();
+  
     const url =
       this.validateCheckoutUrl(authorizationUrl);
-
+  
     window.location.assign(url.href);
-
+  
   }
 
 }

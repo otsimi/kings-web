@@ -1,0 +1,7 @@
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), usb=()
+  Strict-Transport-Security: max-age=86400
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://apis.google.com https://www.gstatic.com https://pagead2.googlesyndication.com https://securepubads.g.doubleclick.net https://www.googletagservices.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://tips-solutions-api.brightonobadia058.workers.dev https://*.googlesyndication.com https://*.doubleclick.net https://*.googletagservices.com; frame-src 'self' https://accounts.google.com https://*.firebaseapp.com https://*.googlesyndication.com https://*.doubleclick.net https://checkout.paystack.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';

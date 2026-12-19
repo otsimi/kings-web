@@ -4,7 +4,6 @@ import {
   inject,
   signal,
   DestroyRef,
-  effect
 } from '@angular/core';
 
 import {
@@ -226,44 +225,6 @@ readonly canRenderAdvertisements = computed(() => {
   constructor() {
 
     this.observeNavigation();
-
-    effect(() => {
-
-      console.table({
-    
-        production: environment.production,
-    
-        localAdsEnabled: this.config.enabled,
-    
-        configuredMode: this.config.mode,
-    
-        effectiveMode: this.mode(),
-    
-        runtimeEnabled: this.runtimeEnabledState(),
-    
-        settingsStatus: this.appSettingsService.status(),
-    
-        serverReady: this.appSettingsService.isServerReady(),
-    
-        remoteAdsEnabled: this.appSettingsService.adsEnabled(),
-    
-        maintenanceMode: this.appSettingsService.maintenanceMode(),
-    
-        excludedRoute: this.isExcludedRoute(),
-    
-        navigating: this.navigating(),
-    
-        bannerEnabled: this.canRender('banner'),
-    
-        inFeedEnabled: this.canRender('in-feed'),
-    
-        sidebarEnabled: this.canRender('sidebar'),
-    
-        rewardedEnabled: this.canDisplay('rewarded')
-    
-      });
-    
-    });
 
   }
 

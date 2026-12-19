@@ -17,7 +17,9 @@ import {
   getAuth
 } from 'firebase/auth';
 
-import { environment } from '../../../environments/environment';
+import {
+  environment
+} from '../../../environments/environment';
 
 
 @Injectable({
@@ -46,12 +48,18 @@ export class FirebaseService {
     this.auth = getAuth(this.app);
 
 
-    console.log('[Firebase] Initialized successfully');
+    if (!environment.production) {
 
-    console.log(
-      '[Firebase] Project:',
-      this.app.options.projectId
-    );
+      console.log(
+        '[Firebase] Initialized successfully'
+      );
+
+      console.log(
+        '[Firebase] Project:',
+        this.app.options.projectId
+      );
+
+    }
 
   }
 

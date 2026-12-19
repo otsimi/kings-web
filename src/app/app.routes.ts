@@ -1,4 +1,3 @@
-
 import { Routes } from '@angular/router';
 
 import { guestGuard } from
@@ -6,6 +5,9 @@ import { guestGuard } from
 
 import { authGuard } from
   './core/services/guard/auth.guard';
+
+import { paymentAvailabilityGuard } from
+  './core/services/guard/payment-availability.guard';
 
 export const routes: Routes = [
 
@@ -153,7 +155,10 @@ export const routes: Routes = [
   {
     path: 'payment-sandbox',
 
-    canActivate: [authGuard],
+    canActivate: [
+      paymentAvailabilityGuard,
+      authGuard
+    ],
 
     loadComponent: () =>
       import(
@@ -169,7 +174,10 @@ export const routes: Routes = [
   {
     path: 'checkout',
 
-    canActivate: [authGuard],
+    canActivate: [
+      paymentAvailabilityGuard,
+      authGuard
+    ],
 
     loadComponent: () =>
       import(

@@ -40,6 +40,10 @@ import type {
 
 } from './models/app-settings.model';
 
+import {
+  environment
+} from '../../../environments/environment';
+
 
 // =============================================
 // APPLICATION SETTINGS SERVICE
@@ -359,12 +363,16 @@ export class AppSettingsService {
 
           });
 
-          console.log(
-            '[AppSettings] Settings synchronized',
-            {
-              fromCache: snapshot.metadata.fromCache
-            }
-          );
+          if (!environment.production) {
+
+            console.log(
+              '[AppSettings] Settings synchronized',
+              {
+                fromCache: snapshot.metadata.fromCache
+              }
+            );
+          
+          }
 
         },
 
@@ -456,13 +464,20 @@ export class AppSettingsService {
     error: unknown
   ): void {
 
-    console.error(
+    if (!environment.production) {
 
-      '[AppSettings] Synchronization failed',
-
-      error
-
-    );
+      console.error(
+        '[AppSettings] Synchronization failed',
+        error
+      );
+    
+    } else {
+    
+      console.error(
+        '[AppSettings] Synchronization failed.'
+      );
+    
+    }
 
     this.stopListening();
 
