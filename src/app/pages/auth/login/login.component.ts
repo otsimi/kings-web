@@ -77,6 +77,9 @@ export class Login implements OnInit {
 
   readonly loading = this.authService.loading;
 
+  readonly authInitialized =
+  this.authService.initialized;
+
   readonly error = this.authService.error;
 
   readonly showPassword = signal(false);
@@ -151,20 +154,25 @@ export class Login implements OnInit {
 
   async loginWithGoogle(): Promise<void> {
 
-    if (this.loading()) {
+    if (
+      !this.authInitialized() ||
+      this.loading()
+    ) {
       return;
     }
-
+  
     try {
-
+  
       await this.authService.loginWithGoogle();
-
+  
       await this.navigateAfterLogin();
-
+  
     } catch {
-
+  
+      // AuthService provides the error message.
+  
     }
-
+  
   }
 
 

@@ -1,218 +1,139 @@
 <div class="auth-page">
+  <section class="auth-card">
+    <div class="auth-heading">
+      <div class="auth-logo">
+        <lucide-icon [img]="Crown" [size]="38" />
+      </div>
 
-    <section class="auth-card">
-  
-      <div class="auth-heading">
-  
-        <div class="auth-logo">
-  
-          <lucide-icon
-            [img]="Crown"
-            [size]="38" />
-  
+      <h1>Welcome Back</h1>
+
+      <p>Sign in to your Kings Predictions account.</p>
+    </div>
+
+    @if (error()) {
+
+    <div class="auth-error" role="alert">
+      <lucide-icon [img]="AlertCircle" [size]="19" />
+
+      <span>{{ error() }}</span>
+    </div>
+
+    }
+
+    <form [formGroup]="loginForm" (ngSubmit)="login()" class="auth-form">
+      <div class="form-field">
+        <label for="email">Email Address</label>
+
+        <div class="input-wrapper">
+          <lucide-icon [img]="Mail" [size]="19" />
+
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            placeholder="Enter your email address"
+          />
         </div>
-  
-        <h1>Welcome Back</h1>
-  
-        <p>Sign in to your Kings Predictions account.</p>
-  
+
+        @if ( loginForm.controls.email.touched &&
+        loginForm.controls.email.invalid ) {
+
+        <small class="field-error"> Please enter a valid email address. </small>
+
+        }
       </div>
-  
-  
-      @if (error()) {
-  
-        <div class="auth-error" role="alert">
-  
-          <lucide-icon
-            [img]="AlertCircle"
-            [size]="19" />
-  
-          <span>{{ error() }}</span>
-  
+
+      <div class="form-field">
+        <label for="password">Password</label>
+
+        <div class="input-wrapper">
+          <lucide-icon [img]="LockKeyhole" [size]="19" />
+
+          <input
+            id="password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="current-password"
+            placeholder="Enter your password"
+          />
+
+          <button
+            type="button"
+            class="password-toggle"
+            [attr.aria-label]="
+              showPassword() ? 'Hide password' : 'Show password'
+            "
+            (click)="togglePassword()"
+          >
+            <lucide-icon [img]="showPassword() ? EyeOff : Eye" [size]="19" />
+          </button>
         </div>
-  
-      }
-  
-  
-      <form
-        [formGroup]="loginForm"
-        (ngSubmit)="login()"
-        class="auth-form">
-  
-  
-        <div class="form-field">
-  
-          <label for="email">Email Address</label>
-  
-          <div class="input-wrapper">
-  
-            <lucide-icon
-              [img]="Mail"
-              [size]="19" />
-  
-            <input
-              id="email"
-              type="email"
-              formControlName="email"
-              autocomplete="email"
-              placeholder="Enter your email address" />
-  
-          </div>
-  
-          @if (
-            loginForm.controls.email.touched &&
-            loginForm.controls.email.invalid
-          ) {
-  
-            <small class="field-error">
-              Please enter a valid email address.
-            </small>
-  
-          }
-  
-        </div>
-  
-  
-        <div class="form-field">
-  
-          <label for="password">Password</label>
-  
-          <div class="input-wrapper">
-  
-            <lucide-icon
-              [img]="LockKeyhole"
-              [size]="19" />
-  
-            <input
-              id="password"
-              [type]="showPassword() ? 'text' : 'password'"
-              formControlName="password"
-              autocomplete="current-password"
-              placeholder="Enter your password" />
-  
-            <button
-              type="button"
-              class="password-toggle"
-              [attr.aria-label]="
-                showPassword()
-                  ? 'Hide password'
-                  : 'Show password'
-              "
-              (click)="togglePassword()">
-  
-              <lucide-icon
-                [img]="showPassword() ? EyeOff : Eye"
-                [size]="19" />
-  
-            </button>
-  
-          </div>
-  
-          @if (
-            loginForm.controls.password.touched &&
-            loginForm.controls.password.invalid
-          ) {
-  
-            <small class="field-error">
-              Password is required.
-            </small>
-  
-          }
-  
-        </div>
-  
-  
-        <div class="forgot-password-link">
-  
-          <a routerLink="/forgot-password">
-            Forgot Password?
-          </a>
-  
-        </div>
-  
-  
-        <button
-          type="submit"
-          class="auth-submit"
-          [disabled]="loading()">
-  
-          @if (loading()) {
-  
-            <lucide-icon
-              class="loading-spinner"
-              [img]="LoaderCircle"
-              [size]="20" />
-  
-            Please wait...
-  
-          } @else {
-  
-            Sign In
-  
-            <lucide-icon
-              [img]="ArrowRight"
-              [size]="19" />
-  
-          }
-  
-        </button>
-  
-      </form>
-  
-  
-      <div class="auth-divider">
-  
-        <span>OR CONTINUE WITH</span>
-  
+
+        @if ( loginForm.controls.password.touched &&
+        loginForm.controls.password.invalid ) {
+
+        <small class="field-error"> Password is required. </small>
+
+        }
       </div>
-  
-  
-      <button
-        type="button"
-        class="google-button"
-        [disabled]="loading()"
-        (click)="loginWithGoogle()">
-  
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 48 48"
-          aria-hidden="true">
-  
-          <path
-            fill="#4285F4"
-            d="M43.61 24.46c0-1.36-.12-2.66-.35-3.92H24v7.42h11.02a9.42 9.42 0 0 1-4.09 6.18v5.14h6.62c3.87-3.57 6.06-8.83 6.06-14.82z"/>
-  
-          <path
-            fill="#34A853"
-            d="M24 44c5.51 0 10.13-1.83 13.51-4.96l-6.62-5.14c-1.83 1.23-4.17 1.96-6.89 1.96-5.33 0-9.85-3.6-11.46-8.44H5.71v5.3A20 20 0 0 0 24 44z"/>
-  
-          <path
-            fill="#FBBC05"
-            d="M12.54 27.42a12.02 12.02 0 0 1 0-6.84v-5.3H5.71a20 20 0 0 0 0 17.44z"/>
-  
-          <path
-            fill="#EA4335"
-            d="M24 12.14c3 0 5.69 1.03 7.81 3.05l5.86-5.86C34.12 6.02 29.51 4 24 4A20 20 0 0 0 5.71 15.28l6.83 5.3C14.15 15.74 18.67 12.14 24 12.14z"/>
-  
-        </svg>
-  
-        Continue with Google
-  
+
+      <div class="forgot-password-link">
+        <a routerLink="/forgot-password"> Forgot Password? </a>
+      </div>
+
+      <button type="submit" class="auth-submit" [disabled]="loading()">
+        @if (loading()) {
+
+        <lucide-icon class="loading-spinner" [img]="LoaderCircle" [size]="20" />
+
+        Please wait... } @else { Sign In
+
+        <lucide-icon [img]="ArrowRight" [size]="19" />
+
+        }
       </button>
-  
-  
-      <p class="auth-footer">
-  
-        Don't have an account?
-  
-        <a routerLink="/register">
-          Create Account
-        </a>
-  
-      </p>
-  
-    </section>
-  
-  </div>
-  
+    </form>
+
+    <div class="auth-divider">
+      <span>OR CONTINUE WITH</span>
+    </div>
+
+    <button
+      type="button"
+      class="google-button"
+      [disabled]="loading() || !authInitialized()"
+      (click)="loginWithGoogle()"
+    >
+      <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+        <path
+          fill="#4285F4"
+          d="M43.61 24.46c0-1.36-.12-2.66-.35-3.92H24v7.42h11.02a9.42 9.42 0 0 1-4.09 6.18v5.14h6.62c3.87-3.57 6.06-8.83 6.06-14.82z"
+        />
+
+        <path
+          fill="#34A853"
+          d="M24 44c5.51 0 10.13-1.83 13.51-4.96l-6.62-5.14c-1.83 1.23-4.17 1.96-6.89 1.96-5.33 0-9.85-3.6-11.46-8.44H5.71v5.3A20 20 0 0 0 24 44z"
+        />
+
+        <path
+          fill="#FBBC05"
+          d="M12.54 27.42a12.02 12.02 0 0 1 0-6.84v-5.3H5.71a20 20 0 0 0 0 17.44z"
+        />
+
+        <path
+          fill="#EA4335"
+          d="M24 12.14c3 0 5.69 1.03 7.81 3.05l5.86-5.86C34.12 6.02 29.51 4 24 4A20 20 0 0 0 5.71 15.28l6.83 5.3C14.15 15.74 18.67 12.14 24 12.14z"
+        />
+      </svg>
+
+      Continue with Google
+    </button>
+
+    <p class="auth-footer">
+      Don't have an account?
+
+      <a routerLink="/register"> Create Account </a>
+    </p>
+  </section>
+</div>

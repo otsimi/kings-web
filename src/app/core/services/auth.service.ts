@@ -396,35 +396,24 @@ readonly signingOut =
   // =============================================
 
   async loginWithGoogle(): Promise<UserCredential> {
-
     return this.execute(async () => {
-
-      const provider =
-        new GoogleAuthProvider();
-
+  
+      const provider = new GoogleAuthProvider();
+  
       provider.setCustomParameters({
-
         prompt: 'select_account'
-
       });
-
-      const credential =
-        await signInWithPopup(
-
-          this.auth,
-
-          provider
-
-        );
-
-      this.updateUserState(
-        credential.user
+  
+      const credential = await signInWithPopup(
+        this.auth,
+        provider
       );
-
+  
+      this.updateUserState(credential.user);
+  
       return credential;
-
-    });
-
+  
+    }, true);
   }
 
 
@@ -781,49 +770,69 @@ private updateUserState(
   // =============================================
 
   private async execute<T>(
-
-    action: () => Promise<T>
-
+    action: () => Promise<T>,
+    requiresUserGesture = false
   ): Promise<T> {
-
-    await this.waitUntilReady();
-
+  
+    // Popup authentication must not wait asynchronously
+    // for service initialization.
+  
+    if (requiresUserGesture) {
+  
+      if (!this.initialized()) {
+  
+        const message =
+          'Authentication is initializing. Please try again.';
+  
+        this.errorState.set(message);
+  
+        throw new Error(message);
+  
+      }
+  
+    } else {
+  
+      await this.waitUntilReady();
+  
+    }
+  
+  
+    // Prevent concurrent authentication operations.
+  
     if (this.loadingState()) {
-
+  
       throw new Error(
         'Another authentication operation is in progress.'
       );
-
+  
     }
-
+  
     this.loadingState.set(true);
-
     this.errorState.set(null);
-
+  
     try {
-
+  
       return await action();
-
+  
     } catch (error) {
-
-      const message =
-        this.getErrorMessage(error);
-
+  
+      const message = this.getErrorMessage(error);
+  
       this.errorState.set(message);
-
+  
       console.error(
         '[AuthService] Authentication error:',
         error
       );
-
+  
       throw error;
-
+  
     } finally {
-
+  
       this.loadingState.set(false);
-
+  
     }
-
+  
   }
 
 
