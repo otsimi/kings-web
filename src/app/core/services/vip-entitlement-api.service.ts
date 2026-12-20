@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import { environment } from '../../../environments/environment';
+import { isPaymentEnvironmentValid } from './constants/payment-environment.config';
 
 import { AuthenticatedFetchService } from './authenticated-fetch.service';
 
@@ -38,6 +39,12 @@ inject(AuthenticatedFetchService);
 async getVipEntitlement(
   signal?: AbortSignal
 ): Promise<VipEntitlement> {
+
+  // Never accept a test entitlement in a production build.
+  // Existing VIP access is independent of the new-purchase switch.
+  if (!isPaymentEnvironmentValid()) {
+    throw new Error('VIP entitlement environment mismatch.');
+  }
 
   const controller = new AbortController();
 

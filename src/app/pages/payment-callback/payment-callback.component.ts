@@ -38,6 +38,11 @@ import {
 } from '../../../environments/environment';
 
 import {
+  isPaymentEnvironmentValid,
+  isSandboxMode
+} from '../../core/services/constants/payment-environment.config';
+
+import {
   PaymentEntitlementSyncService
 } from '../../core/services/payment-entitlement-sync.service';
 
@@ -102,8 +107,13 @@ export class PaymentCallbackComponent implements OnInit {
   readonly retryCountdown =
     signal<number>(0);
 
-  readonly sandboxEnabled =
-    this.config.sandboxEnabled;
+  readonly sandboxEnabled = isSandboxMode();
+
+  readonly verificationEnabled = isPaymentEnvironmentValid();
+
+  readonly paymentEnvironment = this.verificationEnabled
+    ? (this.sandboxEnabled ? 'Sandbox' : 'Live')
+    : 'Unavailable';
 
 
   // ==========================================
@@ -134,7 +144,7 @@ export class PaymentCallbackComponent implements OnInit {
       this.reference()
     ) &&
     this.retryCountdown() === 0 &&
-    this.sandboxEnabled
+    this.verificationEnabled
 
   );
 
@@ -272,6 +282,7 @@ private readonly vipEntitlementService =inject(VipEntitlementService);
 
   
   private readonly verifiedCustomerUid = signal<string | null>(null);
+  private readonly verifiedCustomerGeneration = signal<number | null>(null);
   
   readonly entitlementSyncResult =
     signal<PaymentEntitlementSyncResult | null>(null);
@@ -303,7 +314,9 @@ private readonly vipEntitlementService =inject(VipEntitlementService);
     effect(() => {
       const uid = this.verifiedCustomerUid();
       if (uid && (!this.authService.isAuthenticated() ||
-          this.authService.userId() !== uid)) {
+          this.authService.signingOut() ||
+          this.authService.userId() !== uid ||
+          this.authService.sessionGeneration() !== this.verifiedCustomerGeneration())) {
         ++this.requestGeneration;
         this.resetEntitlementSynchronization();
         this.clearRetryTimer();
@@ -379,12 +392,12 @@ private readonly vipEntitlementService =inject(VipEntitlementService);
 
         this.reference.set(reference);
 
-        if (!this.sandboxEnabled) {
+        if (!this.verificationEnabled) {
 
           this.state.set('unavailable');
 
           this.errorMessage.set(
-            'Sandbox payment verification is disabled.'
+            'Payment verification is currently unavailable.'
           );
 
           return;
@@ -423,7 +436,9 @@ private readonly vipEntitlementService =inject(VipEntitlementService);
         this.state.set('authentication_required');
         return;
       }
+      const authGeneration = this.authService.sessionGeneration();
       this.verifiedCustomerUid.set(uid);
+      this.verifiedCustomerGeneration.set(authGeneration);
       const result =
         await this.verificationService.verifyPayment(
           reference
@@ -433,7 +448,10 @@ private readonly vipEntitlementService =inject(VipEntitlementService);
         return;
       }
 
-      if (!this.authService.isAuthenticated() || this.authService.userId() !== uid) {
+      if (!this.authService.isAuthenticated() ||
+          this.authService.signingOut() ||
+          this.authService.userId() !== uid ||
+          this.authService.sessionGeneration() !== authGeneration) {
         this.resetEntitlementSynchronization();
         this.state.set('authentication_required');
         return;
@@ -499,7 +517,9 @@ readonly paymentConfirmed = computed(() => {
 
   return (
     this.authService.isAuthenticated() &&
+    !this.authService.signingOut() &&
     this.authService.userId() === this.verifiedCustomerUid() &&
+    this.authService.sessionGeneration() === this.verifiedCustomerGeneration() &&
     (
       payment?.outcome === 'verified' ||
       payment?.outcome === 'already_verified'
@@ -526,7 +546,9 @@ readonly canRetryEntitlementSync = computed(() => {
     (this.paymentEntitlementSyncService.canRetry() || this.entitlementSyncResult()?.status === 'error') &&
     !this.entitlementSyncing() &&
     this.authService.isAuthenticated() &&
-    this.authService.userId() === this.verifiedCustomerUid()
+    !this.authService.signingOut() &&
+    this.authService.userId() === this.verifiedCustomerUid() &&
+    this.authService.sessionGeneration() === this.verifiedCustomerGeneration()
   );
 
 });
@@ -569,7 +591,9 @@ private async synchronizeVerifiedPayment(
   if (
     this.destroyed ||
     !this.authService.isAuthenticated() ||
-    this.authService.userId() !== expectedUid
+    this.authService.userId() !== expectedUid ||
+    this.authService.signingOut() ||
+    this.authService.sessionGeneration() !== this.verifiedCustomerGeneration()
   ) {
     return;
   }
@@ -630,7 +654,9 @@ private isCurrentEntitlementRequest(
     !this.destroyed &&
     version === this.entitlementRequestVersion &&
     this.authService.isAuthenticated() &&
-    this.authService.userId() === expectedUid
+    this.authService.userId() === expectedUid &&
+    !this.authService.signingOut() &&
+    this.authService.sessionGeneration() === this.verifiedCustomerGeneration()
   );
 
 }
@@ -640,6 +666,7 @@ private resetEntitlementSynchronization(): void {
   ++this.entitlementRequestVersion;
 
   this.verifiedCustomerUid.set(null);
+  this.verifiedCustomerGeneration.set(null);
 
   this.entitlementSyncResult.set(null);
 

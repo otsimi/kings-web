@@ -15,6 +15,11 @@ import {
 } from './app-settings.service';
 
 import { environment } from '../../../environments/environment';
+import {
+  isPaymentEnvironmentValid,
+  isPaymentInitializationEnabled,
+  isSandboxMode
+} from './constants/payment-environment.config';
 
 import type {
   SandboxPaymentMethod,
@@ -56,13 +61,12 @@ export class PaymentSandboxService {
   // SANDBOX AVAILABILITY
   // ===========================================
 
-  readonly sandboxEnabled =
+  // Keep the existing service name for compatibility.
+  // Sandbox mode is now a display label, not a live-checkout gate.
+  readonly sandboxEnabled = isSandboxMode();
 
-    !environment.production &&
+  readonly paymentsConfigured = isPaymentEnvironmentValid();
 
-    this.config.sandboxEnabled &&
-
-    this.config.mode === 'test';
 
 
   // ===========================================
@@ -79,8 +83,7 @@ export class PaymentSandboxService {
 
   readonly canInitializePayment = computed(() =>
 
-    this.sandboxEnabled &&
-
+    isPaymentInitializationEnabled() &&
     this.vipPurchasesEnabled()
 
   );
@@ -92,16 +95,12 @@ export class PaymentSandboxService {
 
   readonly purchaseAvailabilityMessage = computed(() => {
 
-    if (environment.production) {
-
-      return 'VIP purchases are not yet available on the website. Please check back soon.';
-    
+    if (!this.paymentsConfigured) {
+      return 'Payment service configuration is invalid.';
     }
-    
-    if (!this.sandboxEnabled) {
-    
-      return 'Payment sandbox is disabled.';
-    
+
+    if (!isPaymentInitializationEnabled()) {
+      return 'VIP purchases are currently unavailable.';
     }
 
     if (this.appSettingsService.maintenanceMode()) {
@@ -158,23 +157,23 @@ export class PaymentSandboxService {
   // INITIALIZE TEST PAYMENT
   // ===========================================
 
+  // Legacy callers can still explicitly request a test transaction.
+  // This method can never initiate a real payment.
   async initializeTestPayment(
-
     paymentMethod: SandboxPaymentMethod
-
   ): Promise<SandboxPaymentResult> {
-
-    // =========================================
-    // VALIDATE SANDBOX CONFIGURATION
-    // =========================================
-
-    if (!this.sandboxEnabled) {
-
-      throw new Error(
-        'Payment sandbox is disabled.'
-      );
-
+    if (!this.sandboxEnabled || !isPaymentInitializationEnabled()) {
+      throw new Error('Payment sandbox is disabled.');
     }
+
+    return this.initializePayment(paymentMethod);
+  }
+
+  // Environment-aware checkout entry point.
+  async initializePayment(
+    paymentMethod: SandboxPaymentMethod
+  ): Promise<SandboxPaymentResult> {
+    this.assertPaymentAvailable();
 
 
     // =========================================
@@ -516,6 +515,7 @@ export class PaymentSandboxService {
 
     switch (error?.code) {
 
+      case 'PAYMENT_INITIALIZATION_DISABLED':
       case 'VIP_PURCHASES_DISABLED':
 
         return 'VIP purchases are temporarily unavailable. Please check back shortly.';
@@ -633,13 +633,15 @@ export class PaymentSandboxService {
 
   openCheckout(authorizationUrl: string): void {
 
-    this.assertPaymentAvailable();
-  
+    if (!this.paymentsConfigured) {
+      throw new Error('Payment service configuration is invalid.');
+    }
+
     const url =
       this.validateCheckoutUrl(authorizationUrl);
-  
+
     window.location.assign(url.href);
-  
+
   }
 
 }

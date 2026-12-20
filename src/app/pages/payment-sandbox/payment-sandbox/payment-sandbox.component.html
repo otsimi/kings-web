@@ -1,475 +1,61 @@
 <section class="checkout-page">
-
   <div class="checkout-container">
-
-    <a
-      class="back-link"
-      routerLink="/vip">
-
-      ← Back to VIP Predictions
-
-    </a>
-
-
-    <!-- PAGE HEADER -->
-
+    <a class="back-link" routerLink="/vip">← Back to VIP Predictions</a>
     <header class="page-header">
-
-      <div
-        class="header-icon"
-        aria-hidden="true">
-
-        ♛
-
-      </div>
-
+      <div class="header-icon" aria-hidden="true">♛</div>
       <h1>Secure Checkout</h1>
-
       <p>Complete your Kings VIP purchase</p>
-
     </header>
-
-
     @if (!enabled) {
-
-      <section class="panel">
-
-        <h2>Payments currently unavailable</h2>
-
-        <p>Please check again later.</p>
-
-        <a
-          class="primary-button"
-          routerLink="/vip">
-
-          Return to VIP
-
-        </a>
-
-      </section>
-
+      <section class="panel"><h2>Payments currently unavailable</h2><p>Please check again later.</p><a class="primary-button" routerLink="/vip">Return to VIP</a></section>
     } @else {
-
-      <!-- SANDBOX NOTICE -->
-
-      <div class="sandbox-notice">
-
-        TEST ENVIRONMENT — Use Paystack test credentials only.
-
-      </div>
-
-
-      <!-- PRODUCT INFORMATION -->
-
+      @if (sandboxEnabled) {
+        <div class="sandbox-notice">TEST ENVIRONMENT — Use Paystack test credentials only.</div>
+      }
       <section class="product">
-
-        <div class="product-heading">
-
-          <span
-            class="crown"
-            aria-hidden="true">
-
-            ♛
-
-          </span>
-
-          <div>
-
-            <h2>Kings VIP Pass</h2>
-
-            <p>{{ duration }}-hour premium access</p>
-
-          </div>
-
-        </div>
-
-        <div class="total">
-
-          <span>Total payable</span>
-
-          <strong>KES {{ price }}</strong>
-
-        </div>
-
+        <div class="product-heading"><span class="crown" aria-hidden="true">♛</span><div><h2>Kings VIP Pass</h2><p>{{ duration }}-hour premium access</p></div></div>
+        <div class="total"><span>Total payable</span><strong>KES {{ price }}</strong></div>
         <p>One-time payment. No automatic renewal.</p>
-
       </section>
-
-
-      <!-- CHECKOUT PANEL -->
-
       <section class="panel">
-
         @if (checking()) {
-
-          <div class="status" role="status">
-
-            <span
-              class="spinner"
-              aria-hidden="true">
-            </span>
-
-            <h2>Checking VIP access</h2>
-
-          </div>
-
-        } @else if (accessError()) {
-
-          <h2>Unable to check VIP access</h2>
-
-          <p>Please retry before making a payment.</p>
-
-          <button
-            class="primary-button"
-            type="button"
-            (click)="retryAccess()"
-            [disabled]="busy()">
-
-            Retry Connection
-
-          </button>
-
-        } @else if (active()) {
-
-          <div class="status">
-
-            <span class="success-label">
-
-              VIP ACCESS ACTIVE
-
-            </span>
-
-            <h2>You already have VIP access</h2>
-
-            <p>No additional payment is required.</p>
-
-            <a
-              class="primary-button"
-              routerLink="/vip">
-
-              View VIP Predictions
-
-            </a>
-
-          </div>
-
-        } @else if (!purchasesAvailable() && !payment() && !loading()) {
-
-          <!-- PURCHASES UNAVAILABLE -->
-
-          <div
-            class="availability-notice"
-            role="status">
-
-            <h2>VIP Purchases Unavailable</h2>
-
-            <p>{{ purchaseAvailabilityMessage() }}</p>
-
-            <p>
-              Existing VIP access and payment
-              verification are unaffected.
-            </p>
-
-          </div>
-
-          @if (error(); as message) {
-
-            <div class="error-message" role="alert">
-
-              {{ message }}
-
-            </div>
-
-          }
-
-          <button
-            type="button"
-            class="primary-button"
-            disabled>
-
-            Payments Currently Unavailable
-
-          </button>
-
-          <a
-            class="support-link"
-            routerLink="/support">
-
-            Contact Support
-
-          </a>
-
+          <div class="status" role="status"><span class="spinner"></span><h2>Checking VIP access</h2></div>
         } @else if (!authenticated()) {
-
-          <h2>Sign in to continue</h2>
-
-          <a
-            class="primary-button"
-            routerLink="/login"
-            [queryParams]="{ returnUrl: '/checkout' }">
-
-            Sign In
-
-          </a>
-
+          <h2>Sign in to continue</h2><a class="primary-button" routerLink="/login" [queryParams]="{returnUrl: '/checkout'}">Sign In</a>
+        } @else if (accessError()) {
+          <h2>Unable to check VIP access</h2><p>Please retry before making a payment.</p><button class="primary-button" type="button" (click)="retryAccess()" [disabled]="busy()">Retry Connection</button>
+        } @else if (active()) {
+          <div class="status"><span class="success-label">VIP ACCESS ACTIVE</span><h2>You already have VIP access</h2><p>No additional payment is required.</p><a class="primary-button" routerLink="/vip">View VIP Predictions</a></div>
         } @else if (!emailVerified()) {
-
-          <h2>Verify your email</h2>
-
-          <p>
-            Verify your account email before purchasing
-            VIP access. Return here after refreshing
-            your account or signing in again.
-          </p>
-
-          <a
-            class="primary-button"
-            routerLink="/account">
-
-            Go to Account
-
-          </a>
-
+          <h2>Verify your email</h2><p>Verify your account email before purchasing VIP access. Return here after refreshing your account or signing in again.</p><a class="primary-button" routerLink="/account">Go to Account</a>
         } @else {
-
-          <!-- PAYMENT METHOD SELECTION -->
-
+          @if (!purchasesAvailable() && !payment()) {
+            <div class="error-message" role="status">
+              {{ purchaseAvailabilityMessage() }}
+            </div>
+          }
           <h2>Select payment method</h2>
-
-          <div
-            class="methods"
-            role="group"
-            aria-label="Payment method">
-
-            <button
-              type="button"
-              class="method"
-              [class.selected]="selectedMethod() === 'mpesa'"
-              [attr.aria-pressed]="selectedMethod() === 'mpesa'"
-              [disabled]="busy() || !!payment() || !eligible()"
-              (click)="selectPaymentMethod('mpesa')">
-
-              <span
-                class="method-icon"
-                aria-hidden="true">
-
-                ▣
-
-              </span>
-
-              <span>
-
-                <strong>M-Pesa</strong>
-
-                <small>Mobile money</small>
-
-              </span>
-
-              <span
-                class="radio-mark"
-                aria-hidden="true">
-              </span>
-
-            </button>
-
-
-            <button
-              type="button"
-              class="method"
-              [class.selected]="selectedMethod() === 'card'"
-              [attr.aria-pressed]="selectedMethod() === 'card'"
-              [disabled]="busy() || !!payment() || !eligible()"
-              (click)="selectPaymentMethod('card')">
-
-              <span
-                class="method-icon"
-                aria-hidden="true">
-
-                ▤
-
-              </span>
-
-              <span>
-
-                <strong>Debit / Credit Card</strong>
-
-                <small>Visa / Mastercard</small>
-
-              </span>
-
-              <span
-                class="radio-mark"
-                aria-hidden="true">
-              </span>
-
-            </button>
-
+          <div class="methods" role="group" aria-label="Payment method">
+            <button type="button" class="method" [class.selected]="selectedMethod() === 'mpesa'" [attr.aria-pressed]="selectedMethod() === 'mpesa'" [disabled]="busy() || !!payment() || !eligible()" (click)="selectPaymentMethod('mpesa')"><span class="method-icon" aria-hidden="true">▣</span><span><strong>M-Pesa</strong><small>Mobile money</small></span><span class="radio-mark" aria-hidden="true"></span></button>
+            <button type="button" class="method" [class.selected]="selectedMethod() === 'card'" [attr.aria-pressed]="selectedMethod() === 'card'" [disabled]="busy() || !!payment() || !eligible()" (click)="selectPaymentMethod('card')"><span class="method-icon" aria-hidden="true">▤</span><span><strong>Debit / Credit Card</strong><small>Visa / Mastercard</small></span><span class="radio-mark" aria-hidden="true"></span></button>
           </div>
-
-
-          <!-- PAYMENT ERROR -->
-
-          @if (error(); as message) {
-
-            <div
-              class="error-message"
-              role="alert">
-
-              {{ message }}
-
-            </div>
-
-          }
-
-
-          <!-- INITIALIZED PAYMENT -->
-
+          @if (error(); as message) { <div class="error-message" role="alert">{{ message }}</div> }
           @if (payment(); as result) {
-
-            @if (!purchasesAvailable()) {
-
-              <div
-                class="availability-notice"
-                role="status">
-
-                <strong>
-                  New purchases are unavailable
-                </strong>
-
-                <p>
-                  Your checkout has already been
-                  initialized. You may continue
-                  this existing transaction.
-                </p>
-
-              </div>
-
-            }
-
-            <div class="payment-result">
-
-              <h3>Checkout ready</h3>
-
-              <p>
-                Your payment is not yet confirmed.
-                Continue to Paystack to complete it.
-              </p>
-
-              <dl>
-
-                <dt>Reference</dt>
-
-                <dd>{{ result.reference }}</dd>
-
-                <dt>Amount</dt>
-
-                <dd>
-                  {{ result.currency }}
-                  {{ result.amountMinor / 100 }}
-                </dd>
-
-                <dt>Status</dt>
-
-                <dd>Pending payment</dd>
-
-              </dl>
-
-            </div>
-
-            <button
-              type="button"
-              class="primary-button"
-              [disabled]="busy() || !canContinueCheckout()"
-              (click)="openCheckout()">
-
-              @if (redirecting()) {
-
-                <span
-                  class="spinner"
-                  aria-hidden="true">
-                </span>
-
-                Opening Paystack…
-
-              } @else {
-
-                Continue to Paystack
-
-              }
-
-            </button>
-
+            <div class="payment-result"><h3>Checkout ready</h3><p>Your payment is not yet confirmed. Continue to Paystack to complete it.</p><dl><dt>Reference</dt><dd>{{ result.reference }}</dd><dt>Amount</dt><dd>{{ result.currency }} {{ result.amountMinor / 100 }}</dd><dt>Status</dt><dd>Pending payment</dd></dl></div>
+            <button type="button" class="primary-button" [disabled]="busy() || !canContinueCheckout()" (click)="openCheckout()">@if (redirecting()) { <span class="spinner"></span> Opening Paystack… } @else { Continue to Paystack }</button>
           } @else {
-
-            <!-- NEW PAYMENT -->
-
             <p class="info">
-
-              You will complete your payment on
-              Paystack's secure checkout page.
-
+              You will complete your payment on Paystack's secure checkout page.
+              @if (!sandboxEnabled) { This is a real one-time payment of KES {{ price }}. }
             </p>
-
-            @if (!purchasesAvailable()) {
-
-              <div
-                class="availability-notice"
-                role="status">
-
-                <p>{{ purchaseAvailabilityMessage() }}</p>
-
-              </div>
-
-            }
-
-            <button
-              type="button"
-              class="primary-button"
-              [disabled]="busy() || !eligible()"
-              (click)="initializePayment()">
-
-              @if (loading()) {
-
-                <span
-                  class="spinner"
-                  aria-hidden="true">
-                </span>
-
-                Preparing checkout…
-
-              } @else if (!purchasesAvailable()) {
-
-                Payments Currently Unavailable
-
-              } @else {
-
-                Pay KES {{ price }}
-
-              }
-
-            </button>
-
+            <button type="button" class="primary-button" [disabled]="busy() || !eligible()" (click)="initializePayment()">@if (loading()) { <span class="spinner"></span> Preparing checkout… } @else { Pay KES {{ price }} }</button>
           }
-
         }
-
       </section>
-
-
-      <!-- CHECKOUT FOOTER -->
-
       <footer class="checkout-footer">
-
         Secure checkout powered by Paystack.
-
-        <br>
-
-        Test payments do not grant production VIP access.
-
+        @if (sandboxEnabled) { <br>Test payments do not grant production VIP access. }
       </footer>
-
     }
-
   </div>
-
 </section>

@@ -6,23 +6,24 @@ import {
 } from '@angular/router';
 
 import {
-  environment
-} from '../../../../environments/environment';
+  isPaymentInitializationEnabled
+} from '../constants/payment-environment.config';
+
+
+// =============================================
+// PAYMENT AVAILABILITY GUARD
+// =============================================
 
 export const paymentAvailabilityGuard: CanActivateFn = () => {
 
   const router = inject(Router);
 
-  const paymentsAvailable =
+  if (isPaymentInitializationEnabled()) {
 
-    !environment.production &&
+    return true;
 
-    environment.payment.sandboxEnabled &&
+  }
 
-    environment.payment.mode === 'test';
-
-  return paymentsAvailable
-    ? true
-    : router.createUrlTree(['/vip']);
+  return router.createUrlTree(['/vip']);
 
 };

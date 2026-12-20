@@ -152,56 +152,52 @@ export const routes: Routes = [
 
   // PAYMENT SANDBOX
 
-  {
-    path: 'payment-sandbox',
+  // ==========================================
+// LEGACY SANDBOX REDIRECT
+// ==========================================
 
-    canActivate: [
-      paymentAvailabilityGuard,
-      authGuard
-    ],
-
-    loadComponent: () =>
-      import(
-        './pages/payment-sandbox/payment-sandbox/payment-sandbox.component'
-      ).then(m => m.PaymentSandbox),
-
-    title: 'Payment Sandbox | Kings Predictions'
-  },
+{
+  path: 'payment-sandbox',
+  redirectTo: 'checkout',
+  pathMatch: 'full'
+},
 
 
-  // SECURE CHECKOUT
+// ==========================================
+// SECURE CHECKOUT
+// ==========================================
 
-  {
-    path: 'checkout',
+{
+  path: 'checkout',
 
-    canActivate: [
-      paymentAvailabilityGuard,
-      authGuard
-    ],
+  canActivate: [
+    authGuard,
+    paymentAvailabilityGuard
+  ],
 
-    loadComponent: () =>
-      import(
-        './pages/payment-sandbox/payment-sandbox/payment-sandbox.component'
-      ).then(m => m.PaymentSandbox),
+  loadComponent: () =>
+    import(
+      './pages/payment-sandbox/payment-sandbox/payment-sandbox.component'
+    ).then(m => m.PaymentSandbox),
 
-    title: 'Secure Checkout | Kings Predictions'
-  },
-
-
-  // PAYMENT CONFIRMATION
-
-  {
-    path: 'payment/callback',
-
-    loadComponent: () =>
-      import(
-        './pages/payment-callback/payment-callback.component'
-      ).then(m => m.PaymentCallbackComponent),
-
-    title: 'Payment Confirmation | Kings Predictions'
-  },
+  title: 'Secure Checkout | Kings Predictions'
+},
 
 
+// ==========================================
+// PAYMENT CONFIRMATION
+// ==========================================
+
+{
+  path: 'payment/callback',
+
+  loadComponent: () =>
+    import(
+      './pages/payment-callback/payment-callback.component'
+    ).then(m => m.PaymentCallbackComponent),
+
+  title: 'Payment Confirmation | Kings Predictions'
+},
   // FALLBACK ROUTE
 
   {

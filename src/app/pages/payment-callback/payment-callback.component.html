@@ -42,7 +42,7 @@
         <div class="detail-row"><span>Payment provider</span><strong>Paystack</strong></div>
         <div class="detail-row"><span>Payment status</span><strong [class.confirmed-text]="isSuccessful()">{{ title() }}</strong></div>
         <div class="detail-row"><span>Payment method</span><strong>{{ paymentMethod() }}</strong></div>
-        <div class="detail-row"><span>Environment</span><strong class="gold-text">Sandbox</strong></div>
+        <div class="detail-row"><span>Environment</span><strong class="gold-text">{{ paymentEnvironment }}</strong></div>
         @if (result()?.paidAt; as paidAt) {
           <div class="detail-row"><span>Payment date</span><strong>{{ paidAt | date:'dd MMM yyyy, HH:mm':'+0300' }} EAT</strong></div>
         }
@@ -54,7 +54,7 @@
         @if (isDuplicateVerification()) {
           This payment was previously processed. No additional VIP time has been granted by this verification.
         } @else {
-          Your sandbox VIP payment has been processed successfully.
+          Your VIP payment has been processed successfully.
         }
       </div>
     }

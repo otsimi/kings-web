@@ -83,6 +83,9 @@ export class PaymentSandbox {
   // ==========================================
 
   readonly enabled =
+    this.paymentService.paymentsConfigured;
+
+  readonly sandboxEnabled =
     this.paymentService.sandboxEnabled;
 
   readonly price =
@@ -362,7 +365,7 @@ export class PaymentSandbox {
     try {
 
       const result =
-        await this.paymentService.initializeTestPayment(
+        await this.paymentService.initializePayment(
           this.selectedMethod()
         );
 
