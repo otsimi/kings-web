@@ -22,12 +22,10 @@ export const environment = {
   },
 
   payment: {
-    sandboxEnabled: true,
+    sandboxEnabled: false,
     liveEnabled: false,
-  
-    apiBaseUrl: 'http://localhost:8787',
-  
-    mode: 'test',
+    apiBaseUrl: 'https://tips-solutions-api.brightonobadia058.workers.dev',
+    mode: 'live',
     vipPrice: 250,
     vipAmountMinor: 25000,
     currency: 'KES',
