@@ -42,9 +42,28 @@ async getVipEntitlement(
 
   // Never accept a test entitlement in a production build.
   // Existing VIP access is independent of the new-purchase switch.
-  if (!isPaymentEnvironmentValid()) {
-    throw new Error('VIP entitlement environment mismatch.');
-  }
+  const environmentValid =
+  isPaymentEnvironmentValid();
+
+console.info('[VIP_CONFIG_CHECK]', {
+  production: environment.production,
+
+  paymentMode: environment.payment.mode,
+
+  sandboxEnabled: environment.payment.sandboxEnabled,
+
+  liveEnabled: environment.payment.liveEnabled,
+
+  productionApiMatches:
+    environment.payment.apiBaseUrl ===
+    'https://tips-solutions-api.brightonobadia058.workers.dev',
+
+  environmentValid
+});
+
+if (!environmentValid) {
+  throw new Error('VIP entitlement environment mismatch.');
+}
 
   const controller = new AbortController();
 
