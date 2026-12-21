@@ -4,4 +4,4 @@
 User-agent: *
 Allow: /
 
-# Sitemap URL will be configured during production deployment.
+Sitemap: https://kings-predictions.vercel.app/sitemap.xml

@@ -4,19 +4,17 @@ import type {
   } from '../models/seo.model';
   
   export const SEO_CONFIG: SeoSiteConfig = {
-  
+
     siteName: 'Kings Predictions',
   
-    // Set the official HTTPS domain before deployment.
-    siteUrl: 'https://example.com',
+    siteUrl: 'https://kings-predictions.vercel.app',
   
     locale: 'en_KE',
   
     defaultDescription:
       'Explore daily football and basketball predictions, free match tips, historical results and premium VIP predictions on Kings Predictions.',
   
-    // Configure after creating the social sharing image.
-    socialImagePath: '/images/og-image.png',
+    socialImagePath: '/images/og-image.png'
   
   };
   
