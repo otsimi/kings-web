@@ -137,12 +137,20 @@ export class Predictions
   readonly rewardMessage = signal('');
 
   readonly showBannerAd = computed(() =>
-    this.advertisementService.canRender('banner')
-  );
 
-  readonly showSidebarAd = computed(() =>
-    this.advertisementService.canRender('sidebar')
-  );
+  this.categoryReady() &&
+  !this.isLocked() &&
+  this.advertisementService.canRender('banner')
+
+);
+
+readonly showSidebarAd = computed(() =>
+
+  this.categoryReady() &&
+  !this.isLocked() &&
+  this.advertisementService.canRender('sidebar')
+
+);
 
 
   // =============================================

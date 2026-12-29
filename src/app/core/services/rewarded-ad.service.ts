@@ -114,7 +114,7 @@ export class RewardedAdService {
 
     !environment.production &&
 
-    this.advertisementService.isPlaceholderMode() &&
+    this.advertisementService.isRewardedPlaceholderMode() &&
 
     REWARDED_AD_CONFIG.developmentSimulationEnabled
 
@@ -370,7 +370,7 @@ export class RewardedAdService {
 
       environment.production &&
 
-      this.advertisementService.isLiveMode() &&
+      this.advertisementService.isRewardedLiveMode() &&
 
       this.isAvailable() &&
 

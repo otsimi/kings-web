@@ -31,7 +31,8 @@ import {
 
 import {
   AD_CONFIG,
-  REWARDED_AD_CONFIG
+  REWARDED_AD_CONFIG,
+  LIVE_REWARDED_ADS_APPROVED
 } from './constants/ad.config';
 
 import {
@@ -136,6 +137,45 @@ export class AdvertisementService {
   });
 
   // ===========================================
+// REWARDED ADVERTISEMENT MODE
+// ===========================================
+
+readonly rewardedMode = computed<AdMode>(() => {
+
+  if (
+    !this.appSettingsService.adsEnabled() ||
+    !this.appSettingsService.rewardedAdsEnabled() ||
+    !this.runtimeEnabledState() ||
+    !this.config.placements.rewardedEnabled
+  ) {
+    return 'disabled';
+  }
+
+  // DEVELOPMENT SIMULATION
+
+  if (!environment.production) {
+
+    return REWARDED_AD_CONFIG.developmentSimulationEnabled
+      ? 'placeholder'
+      : 'disabled';
+
+  }
+
+  // PRODUCTION SAFEGUARDS
+
+  if (
+    !this.appSettingsService.isServerReady() ||
+    !LIVE_REWARDED_ADS_APPROVED ||
+    !this.hasValidRewardedAdUnit()
+  ) {
+    return 'disabled';
+  }
+
+  return 'live';
+
+});
+
+  // ===========================================
   // ROUTE ELIGIBILITY
   // ===========================================
 
@@ -214,6 +254,14 @@ readonly canRenderAdvertisements = computed(() => {
   readonly isLiveMode = computed(() =>
     this.mode() === 'live'
   );
+
+  readonly isRewardedLiveMode = computed(() =>
+  this.rewardedMode() === 'live'
+);
+
+readonly isRewardedPlaceholderMode = computed(() =>
+  this.rewardedMode() === 'placeholder'
+);
 
 
 
@@ -350,6 +398,16 @@ readonly canRenderAdvertisements = computed(() => {
 
 canDisplay(placement: AdPlacement): boolean {
 
+  if (placement === 'rewarded') {
+
+    return (
+      this.rewardedMode() !== 'disabled' &&
+      !this.navigating() &&
+      !this.isExcludedRoute()
+    );
+
+  }
+
   return (
     this.adsEnabled() &&
     this.isPlacementConfigured(placement)
@@ -363,6 +421,15 @@ canDisplay(placement: AdPlacement): boolean {
 // ===========================================
 
 canRender(placement: AdPlacement): boolean {
+
+  if (placement === 'rewarded') {
+
+    return (
+      this.rewardedMode() !== 'disabled' &&
+      !this.isExcludedRoute()
+    );
+
+  }
 
   return (
     this.canRenderAdvertisements() &&
@@ -386,24 +453,7 @@ private isPlacementConfigured(
 
   if (placement === 'rewarded') {
 
-    if (!this.config.placements.rewardedEnabled ||
-        !this.appSettingsService.rewardedAdsEnabled()) {
-      return false;
-    }
-
-    if (this.isPlaceholderMode()) {
-
-      return (
-        !environment.production &&
-        REWARDED_AD_CONFIG.developmentSimulationEnabled
-      );
-
-    }
-
-    return (
-      this.isLiveMode() &&
-      this.hasValidRewardedAdUnit()
-    );
+    return this.rewardedMode() !== 'disabled';
 
   }
 

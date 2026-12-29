@@ -11,7 +11,9 @@ import {
 // PRODUCTION ADVERTISEMENT APPROVAL
 // =============================================
 
-const LIVE_ADS_APPROVED = false;
+export const LIVE_ADS_APPROVED = false;
+
+export const LIVE_REWARDED_ADS_APPROVED = false;
 
 
 // =============================================
@@ -59,10 +61,11 @@ export const AD_CONFIG = {
 
   adManager: {
 
-    networkCode: '',
-
-    rewardedAdUnit: ''
-
+    networkCode: '23419572139',
+  
+    rewardedAdUnit:
+      '/23419572139/kings_single_tips_rewarded'
+  
   },
 
 

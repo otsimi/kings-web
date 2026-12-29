@@ -30,6 +30,20 @@ export class SingleTipsAccessService {
   private readonly isBrowser = isPlatformBrowser(this.platformId);
   private readonly storageKey = REWARDED_AD_CONFIG.storageKey;
   private readonly accessState = signal<SingleTipsAccessRecord | null>(null);
+
+  private readonly dateFormatter =
+  new Intl.DateTimeFormat('en-GB', {
+
+    timeZone: REWARDED_AD_CONFIG.timeZone,
+
+    year: 'numeric',
+
+    month: '2-digit',
+
+    day: '2-digit'
+
+  });
+
   private readonly currentDate = signal(this.getCurrentDate());
 
   // ===========================================
@@ -59,10 +73,9 @@ export class SingleTipsAccessService {
     }
 
     this.restoreAccess();
-
-    const timer = window.setInterval(() => {
+const timer = window.setInterval(() => {
       this.refreshAccess();
-    }, 1000);
+    }, 10_000);
 
     const onVisibilityChange = () => {
       this.refreshAccess();
@@ -204,17 +217,20 @@ export class SingleTipsAccessService {
   // NAIROBI CALENDAR DATE
   // ===========================================
   private getCurrentDate(): string {
-    const parts = new Intl.DateTimeFormat('en-GB', {
-      timeZone: REWARDED_AD_CONFIG.timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit'
-    }).formatToParts(new Date());
 
-    const year = parts.find(part => part.type === 'year')?.value;
-    const month = parts.find(part => part.type === 'month')?.value;
-    const day = parts.find(part => part.type === 'day')?.value;
-
+    const parts =
+      this.dateFormatter.formatToParts(new Date());
+  
+    const year =
+      parts.find(part => part.type === 'year')?.value;
+  
+    const month =
+      parts.find(part => part.type === 'month')?.value;
+  
+    const day =
+      parts.find(part => part.type === 'day')?.value;
+  
     return `${year}-${month}-${day}`;
+  
   }
 }
