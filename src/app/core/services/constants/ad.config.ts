@@ -36,7 +36,9 @@ export const AD_CONFIG = {
 
   adsense: {
 
-    publisherId: 'pub-1676660293658637',
+    publisherId: 'pub-9983905242052880',
+
+    clientId: 'ca-pub-9983905242052880',
 
     slots: {
 

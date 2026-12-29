@@ -41,6 +41,8 @@ export interface AdSenseConfiguration {
 
   publisherId: string;
 
+  clientId: String;
+
   slots: {
 
     banner: string;
