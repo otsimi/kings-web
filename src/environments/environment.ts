@@ -23,9 +23,12 @@ export const environment = {
 
   payment: {
     sandboxEnabled: false,
-    liveEnabled: false,
-    apiBaseUrl: 'https://tips-solutions-api.brightonobadia058.workers.dev',
-    mode: 'live',
+    liveEnabled: true,
+  
+    apiBaseUrl:
+      'https://tips-solutions-api.brightonobadia058.workers.dev',
+  
+    mode: 'live' as const,
     vipPrice: 250,
     vipAmountMinor: 25000,
     currency: 'KES',

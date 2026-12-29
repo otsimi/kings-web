@@ -51,6 +51,9 @@ import { VipEntitlementService } from
 import { environment } from
   '../../../environments/environment';
 
+  import { isPaymentInitializationEnabled } from
+  '../../core/services/constants/payment-environment.config';
+
 
 @Component({
 
@@ -193,18 +196,13 @@ export class Account implements OnDestroy {
 // =============================================
 
 readonly price =
-environment.payment.vipPrice;
+  environment.payment.vipPrice;
 
 readonly duration =
-environment.payment.durationHours;
+  environment.payment.durationHours;
 
 readonly checkoutEnabled =
-
-!environment.production &&
-
-environment.payment.sandboxEnabled &&
-
-environment.payment.mode === 'test';
+  isPaymentInitializationEnabled();
 
 
 // =============================================

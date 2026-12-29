@@ -28,7 +28,7 @@ export const environment = {
     apiBaseUrl:
       'https://tips-solutions-api.brightonobadia058.workers.dev',
   
-    mode: 'live',
+    mode: 'test' as const,
     vipPrice: 250,
     vipAmountMinor: 25000,
     currency: 'KES',
