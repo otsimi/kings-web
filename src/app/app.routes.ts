@@ -200,7 +200,7 @@ export const routes: Routes = [
 },
 
 {
-  path: '/contact',
+  path: 'contact',
 
   loadComponent: () =>
     import(
