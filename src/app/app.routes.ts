@@ -198,6 +198,19 @@ export const routes: Routes = [
 
   title: 'Payment Confirmation | Kings Predictions'
 },
+
+{
+  path: '/contact',
+
+  loadComponent: () =>
+    import(
+      './pages/support/support.component'
+    ).then(m => m.SupportComponent),
+
+  title: 'Support | Kings Predictions'
+},
+
+
   // FALLBACK ROUTE
 
   {
